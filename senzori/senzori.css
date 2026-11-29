@@ -29,36 +29,32 @@
 
 .sz-raspored {
   display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
+  grid-template-columns: minmax(240px, 300px) 1fr;
   gap: 1.5rem;
   align-items: start;
 }
 
 .sz-raspored > * { min-width: 0; }
 
-.sz-sesije h2,
+.sz-slike h2,
 .sz-detalj h2 {
   font-size: 1.2rem;
   margin: 0;
 }
 
-.sz-sesije__glava {
+.sz-slike__glava {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   margin-bottom: 1rem;
 }
 
-.sz-uzivo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  cursor: pointer;
+.sz-slike__broj {
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
-.sz-popis-sesija {
+.sz-popis-slika {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -66,7 +62,7 @@
   overflow-y: auto;
 }
 
-.sz-sesija {
+.sz-stavka {
   text-align: left;
   background: var(--bg-glass);
   border: 1px solid var(--border-glass);
@@ -78,36 +74,18 @@
   transition: var(--transition-fast);
 }
 
-.sz-sesija:hover { border-color: var(--accent-primary); }
+.sz-stavka:hover { border-color: var(--accent-primary); }
 
-.sz-sesija.aktivna {
+.sz-stavka.aktivna {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.15);
 }
 
-.sz-sesija__datum { font-weight: 600; font-size: 0.95rem; }
+.sz-stavka__datum { font-weight: 600; font-size: 0.95rem; }
 
-.sz-sesija__info {
+.sz-stavka__info {
   font-size: 0.8rem;
   color: var(--text-secondary);
-}
-
-.sz-znacka {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  background: #e74c3c;
-  color: #fff;
-  vertical-align: middle;
-  animation: sz-puls 1.6s ease-in-out infinite;
-}
-
-@keyframes sz-puls {
-  50% { opacity: 0.45; }
 }
 
 .sz-prazno {
@@ -122,9 +100,8 @@
   align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
+  margin-bottom: 1rem;
 }
-
-.sz-detalj__glava h2 { word-break: break-all; }
 
 .sz-meta {
   font-size: 0.85rem;
@@ -135,66 +112,29 @@
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
-}
-
-.sz-detalj__akcije { align-items: center; }
-
-.sz-prozor {
-  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
 }
 
-.sz-prozor.hidden { display: none; }
-
-.sz-prozor select {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary, #e0e0e0);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
-  padding: 0.25rem 0.4rem;
-  font: inherit;
+.sz-detalj__akcije .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
 }
 
-.sz-prozor option { background: #1a1a2e; }
-
-.sz-graf__nule {
-  font-weight: 400;
-  color: var(--text-secondary);
+/* Slika zadnjeg sata: puna širina kartice, omjer iz dimenzija slike (bez skakanja pri učitavanju). */
+.sz-slika {
+  margin: 0;
 }
 
-.sz-graf__nule.hidden { display: none; }
+.sz-slika a { display: block; }
 
-/* vodoravno povlačenje grafa; okomito listanje stranice ostaje pregledniku */
-.sz-graf__platno canvas {
-  touch-action: pan-y;
-  cursor: grab;
-}
-
-.sz-graf__platno canvas.vuce { cursor: grabbing; }
-
-.sz-grafovi {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);   /* platno ne smije širiti karticu */
-  gap: 1.25rem;
-  margin-top: 1rem;
-}
-
-.sz-graf { min-width: 0; }
-
-.sz-graf h3 {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--accent-primary);
-  margin-bottom: 0.25rem;
-}
-
-.sz-graf__platno {
-  position: relative;
+.sz-slika img {
+  display: block;
   width: 100%;
-  height: 220px;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass);
+  background: #0b0d16;
 }
 
 .sz-tokeni {
@@ -294,7 +234,9 @@
     grid-template-columns: 1fr;
   }
 
-  .sz-popis-sesija { max-height: 40vh; }
+  /* na mobitelu slika ide prva, popis ispod nje */
+  .sz-detalj { order: -1; }
+  .sz-popis-slika { max-height: 40vh; }
 }
 
 /* ── administracija: stanje prijave ── */

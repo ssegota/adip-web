@@ -1,43 +1,52 @@
 /* =========================================================
-   ADIP Senzori — poslužiteljski dio
+   ADIP Senzori — poslužiteljski dio (verzija 3: slike)
    Astronomsko društvo "Istra" Pula
 
-   Prima mjerenja iz Android aplikacije "ADIP Senzori"
-   (akcelerometar ax/ay/az, svjetlo lux, infrazvuk, barometar p_hpa).
+   Aplikacija "ADIP Senzori" (od verzije 1.7) sva mjerenja čuva na mobitelu, a na
+   server svakih sat vremena šalje samo jednu JPG sliku s grafovima senzora za
+   zadnji sat (ako je slanje uključeno u postavkama). Server čuva zadnjih 20 slika,
+   a stranica /senzori/ prikazuje najnoviju i omogućuje listanje ostalih.
+   Mjerenja (CSV) server više ne prima ni ne poslužuje: podaci ostaju na mobitelu.
 
    Javno (bez prijave):
-     GET    /api/senzori/status          → provjera rada
-     GET    /api/senzori/sesije          → popis sesija, najnovije prve
-     GET    /api/senzori/sesije/:id      → metapodaci + zadnjih ?limit=N redaka
-     GET    /api/senzori/sesije/:id/csv  → preuzimanje CSV-a
-   (javni odgovori ne sadrže deviceId)
+     GET    /api/senzori/status            → provjera rada
+     GET    /api/senzori/slike             → popis slika, najnovija prva
+     GET    /api/senzori/slike/:id.jpg     → slika (ne mijenja se, dugo se kešira)
+   (javni odgovori ne sadrže deviceId ni tokenId)
 
    Token aplikacije (Authorization: Bearer <token>):
-     GET    /api/senzori/token           → provjera tokena
-     POST   /api/senzori/batch           → dio mjerenja uživo (JSON, do ~2 MB)
-     POST   /api/senzori/upload          → cijela sesija kao CSV (multipart, do 50 MB)
+     GET    /api/senzori/token             → provjera tokena
+     POST   /api/senzori/slika             → nova slika; tijelo je JPEG
+                                             (Content-Type: image/jpeg, do 2 MB),
+                                             query: od, do (unix ms), sampleRateHz,
+                                             deviceModel, appVersion, deviceId
+     Token se provjerava PRIJE čitanja tijela.
 
    Lozinka (u tijelu ili zaglavlju X-Senzori-Lozinka):
-     POST   /api/senzori/tokeni          → novi token {lozinka, naziv}
-     GET    /api/senzori/tokeni          → popis tokena
-     DELETE /api/senzori/tokeni/:id      → opoziv tokena
+     POST   /api/senzori/tokeni            → novi token {lozinka, naziv}
+     GET    /api/senzori/tokeni            → popis tokena
+     DELETE /api/senzori/tokeni/:id        → opoziv tokena
 
    Token ILI lozinka:
-     DELETE /api/senzori/sesije/:id      → brisanje sesije
+     DELETE /api/senzori/slike/:id         → brisanje slike
+
+   Ukinuto (410 Gone, tijelo se ne čita): /batch, /upload i /sesije…
+   Tim su rutama verzije aplikacije do 1.6 slale mjerenja. Verzija 1.6 na 410
+   prestaje slati; starije verzije treba nadograditi ili zaustaviti.
 
    Lozinka NIJE u repozitoriju — samo njezin scrypt hash (LOZINKA_HASH),
    vidi README.md za promjenu.
 
-   Podaci: data/senzori/<sessionId>.csv, index.json, tokeni.json.
-   Deploy isključuje data/, pa mjerenja i tokeni preživljavaju svaki deploy.
+   Podaci: data/senzori/slike/<id>.jpg, slike.json, tokeni.json.
+   Deploy isključuje data/, pa slike i tokeni preživljavaju svaki deploy.
 
    ── UGRADNJA ────────────────────────────────────────────
    U server.js, IZNAD reda `app.listen(...)`, dodaj jedan red:
 
        require('./senzori/server/senzori-api')(app);
 
-   Modul koristi samo ugrađene Node module (fs, path, crypto, stream)
-   te express i multer, koji su već ovisnosti stranice.
+   Modul koristi samo ugrađene Node module (fs, path, crypto) i express,
+   koji je već ovisnost stranice.
    ========================================================= */
 
 'use strict';
@@ -45,10 +54,11 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { Transform } = require('stream');
 
-const STUPCI = ['t_ms', 'ax', 'ay', 'az', 'lux', 'infra', 'p_hpa'];
-const ID_UZORAK = /^[A-Za-z0-9_-]{1,64}$/;
+/* Id slike: UTC vrijeme primitka + nasumični sufiks, npr. 20261129_140512_a1b2c3. */
+const ID_SLIKE = /^[0-9]{8}_[0-9]{6}_[0-9a-f]{6}$/;
+const MAX_SLIKA = 20;                     // server pamti zadnjih 20 slika (svi uređaji zajedno)
+const MAX_BAJTOVA = 2 * 1024 * 1024;      // najveća slika
 
 /* scrypt hash lozinke za upravljanje tokenima: 'scrypt$<sol hex>$<hash hex>'.
    Lozinka sama nije u repozitoriju. Promjena: vidi README.md. */
@@ -58,20 +68,42 @@ const MAX_PROMASAJA = 10;                 // pogrešnih lozinki po IP-u…
 const PROZOR_PROMASAJA = 15 * 60 * 1000;  // …u 15 minuta, zatim 429
 const LAST_USED_RAZMAK = 60 * 1000;       // lastUsed se zapisuje najviše jednom u minuti
 
+/* Širina i visina iz JPEG zaglavlja (segment SOFn); null ako to nije JPEG. */
+function jpegDimenzije(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
+  let i = 2;
+  while (i + 4 <= buf.length) {
+    if (buf[i] !== 0xFF) return null;
+    const m = buf[i + 1];
+    if (m === 0xFF) { i++; continue; }                                   // popuna
+    if (m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }    // markeri bez duljine
+    if (m === 0xD9 || m === 0xDA) return null;                           // kraj / podaci prije SOF-a
+    const duljina = buf.readUInt16BE(i + 2);
+    if (duljina < 2) return null;
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+      if (i + 9 > buf.length) return null;
+      const visina = buf.readUInt16BE(i + 5), sirina = buf.readUInt16BE(i + 7);
+      return sirina && visina ? { sirina: sirina, visina: visina } : null;
+    }
+    i += 2 + duljina;
+  }
+  return null;
+}
+
 module.exports = function registrirajSenzoriApi(app, opcije) {
   opcije = opcije || {};
 
-  /* express i multer iz adip-web/node_modules; test ih može proslijediti. */
+  /* express iz adip-web/node_modules; test ga može proslijediti. */
   const express = opcije.express || require('express');
-  const multer = opcije.multer || require('multer');
 
   const LOZINKA = opcije.lozinkaHash || process.env.SENZORI_LOZINKA_HASH || LOZINKA_HASH;
   const DATA_DIR = path.resolve(opcije.dataDir || path.join(__dirname, '..', '..', 'data', 'senzori'));
-  const INDEX_FILE = path.join(DATA_DIR, 'index.json');
   const TOKENI_FILE = path.join(DATA_DIR, 'tokeni.json');
-  const TMP_DIR = path.join(DATA_DIR, '.tmp');
+  const SLIKE_DIR = path.join(DATA_DIR, 'slike');
+  const SLIKE_FILE = path.join(DATA_DIR, 'slike.json');
+  const maxSlika = opcije.maxSlika || MAX_SLIKA;
 
-  fs.mkdirSync(TMP_DIR, { recursive: true });
+  fs.mkdirSync(SLIKE_DIR, { recursive: true });
 
   /* ── pomoćne funkcije ─────────────────────────────── */
 
@@ -98,6 +130,16 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
       if (dijelovi.length) return dijelovi[dijelovi.length - 1];
     }
     return (req.socket && req.socket.remoteAddress) || '?';
+  }
+
+  function tekst(v, max) {
+    return typeof v === 'string' ? v.slice(0, max || 200).replace(/[\r\n\t]/g, ' ') : '';
+  }
+
+  function zapisiAtomarno(datoteka, vrijednost) {
+    const tmp = datoteka + '.' + process.pid + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
+    fs.writeFileSync(tmp, typeof vrijednost === 'string' || Buffer.isBuffer(vrijednost) ? vrijednost : JSON.stringify(vrijednost, null, 2));
+    fs.renameSync(tmp, datoteka);
   }
 
   /* ── lozinka + ograničenje pokušaja ───────────────── */
@@ -162,12 +204,6 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
     }
   }
 
-  function zapisiAtomarno(datoteka, vrijednost) {
-    const tmp = datoteka + '.' + process.pid + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(vrijednost, null, 2), 'utf8');
-    fs.renameSync(tmp, datoteka);
-  }
-
   function javniToken(t) {
     return { id: t.id, naziv: t.naziv, created: t.created, lastUsed: t.lastUsed || null };
   }
@@ -207,88 +243,76 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
     next();
   }
 
-  /* Putanja do CSV-a sesije. Id se provjerava regexom, a putanja se još
-     jednom provjerava da ostaje unutar DATA_DIR (zaštita od ../). */
-  function csvPutanja(id) {
-    if (typeof id !== 'string' || !ID_UZORAK.test(id)) return null;
-    const p = path.join(DATA_DIR, id + '.csv');
-    if (path.dirname(p) !== DATA_DIR) return null;
-    return p;
+  /* Brisanje: valjani token ILI lozinka u X-Senzori-Lozinka. */
+  function tokenIliLozinka(req, res, next) {
+    const t = nadjiToken(req);
+    if (t) { req.senzoriToken = t; oznaciKoristenje(t); return next(); }
+    const loz = lozinkaIzZaglavlja(req);
+    if (!loz) return greska(res, 401, 'Nije dopušteno — potreban je token ili lozinka.');
+    if (provjeriLozinku(req, res, loz)) next();
   }
 
-  function citajIndex() {
+  /* ── slike ────────────────────────────────────────── */
+
+  function citajSlike() {
     try {
-      const v = JSON.parse(fs.readFileSync(INDEX_FILE, 'utf8'));
-      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+      const v = JSON.parse(fs.readFileSync(SLIKE_FILE, 'utf8'));
+      return Array.isArray(v) ? v : [];
     } catch (e) {
-      return {};
+      return [];
     }
   }
 
-  /* Zapis preko privremene datoteke pa preimenovanje — nikad polovičan index. */
-  function zapisiIndex(idx) {
-    zapisiAtomarno(INDEX_FILE, idx);
+  /* Putanja do slike. Id se provjerava regexom, pa putanja ne može izaći iz mape. */
+  function putanjaSlike(id) {
+    if (typeof id !== 'string' || !ID_SLIKE.test(id)) return null;
+    return path.join(SLIKE_DIR, id + '.jpg');
   }
 
-  function tekst(v, max) {
-    return typeof v === 'string' ? v.slice(0, max || 200) : '';
-  }
-
-  /* Jedna ćelija CSV-a: broj ili prazno (nedostaje). */
-  function celija(v) {
-    if (v === null || v === undefined || v === '') return '';
-    const n = Number(v);
-    return Number.isFinite(n) ? String(n) : null;
-  }
-
-  /* Rastavi CSV na komentare, zaglavlje i retke podataka. */
-  function rastaviCsv(sadrzaj) {
-    const linije = sadrzaj.split(/\r?\n/);
-    const komentari = [];
-    let zaglavlje = null;
-    const redovi = [];
-    for (const l of linije) {
-      if (!l.trim()) continue;
-      if (zaglavlje === null) {
-        if (l.startsWith('#')) { komentari.push(l); continue; }
-        zaglavlje = l.split(',').map(function (s) { return s.trim(); });
-        continue;
-      }
-      if (l.startsWith('#')) continue;
-      redovi.push(l);
-    }
-    return { komentari: komentari, zaglavlje: zaglavlje, redovi: redovi };
-  }
-
-  function redUNiz(l) {
-    return l.split(',').map(function (s) {
-      s = s.trim();
-      if (s === '') return null;
-      const n = Number(s);
-      return Number.isFinite(n) ? n : null;
-    });
-  }
-
-  /* Javni metapodaci — bez deviceId (i bez tokenId). */
-  function javniMeta(m) {
+  /* Javni metapodaci — bez deviceId i tokenId. */
+  function javnaSlika(s) {
     return {
-      sessionId: m.sessionId,
-      deviceModel: m.deviceModel || '',
-      appVersion: m.appVersion || '',
-      startedAt: m.startedAt || null,
-      sampleRateHz: m.sampleRateHz == null ? null : m.sampleRateHz,
-      columns: m.columns || STUPCI,
-      rows: m.rows || 0,
-      updatedAt: m.updatedAt,
-      bytes: m.bytes || 0
+      id: s.id,
+      url: '/api/senzori/slike/' + s.id + '.jpg',
+      od: s.od || null,
+      do: s.do || null,
+      primljeno: s.primljeno,
+      uredaj: s.uredaj || '',
+      deviceModel: s.deviceModel || '',
+      appVersion: s.appVersion || '',
+      sampleRateHz: s.sampleRateHz == null ? null : s.sampleRateHz,
+      bytes: s.bytes || 0,
+      sirina: s.sirina || null,
+      visina: s.visina || null
     };
   }
 
-  /* ── parser za /batch ─────────────────────────────────
-     server.js već ima globalni bodyParser.json() s ograničenjem 100 kB,
-     koji bi odbio veće dijelove. Zato vlastiti parser (2 MB) premještamo
-     na početak Express lanca; globalni parser zatim preskače već
-     pročitano tijelo. */
+  /* Briše sve datoteke u mapi slika koje nisu u popisu (starije od zadnjih 20, ostaci). */
+  function pocistiSlike(popis) {
+    const imena = new Set(popis.map(function (s) { return s.id + '.jpg'; }));
+    for (const f of fs.readdirSync(SLIKE_DIR)) {
+      if (!imena.has(f)) fs.rmSync(path.join(SLIKE_DIR, f), { force: true });
+    }
+  }
+
+  /* unix ms → ISO; null ako vrijednost nije razumna. */
+  function vrijeme(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 1e12 || n > 1e13) return null;
+    return new Date(n).toISOString();
+  }
+
+  function noviId(ms) {
+    const d = new Date(ms);
+    const p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + '_' +
+      p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + '_' +
+      crypto.randomBytes(3).toString('hex');
+  }
+
+  /* ── redoslijed u Express lancu ───────────────────────
+     server.js ima globalni bodyParser.json() (100 kB) i statiku ispred modula.
+     Ovi se middlewarei premještaju na sam početak lanca. */
   function naPocetak(opis) {
     try {
       const stog = app.router && app.router.stack;
@@ -298,27 +322,27 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
     }
   }
 
-  const jsonVeliki = express.json({ limit: opcije.batchLimit || '2mb' });
-  app.use('/api/senzori/batch', jsonVeliki);
-  naPocetak('JSON parser');
+  /* Ukinute rute starih verzija aplikacije: 410 odmah, prije bilo kakvog parsiranja
+     tijela (stari /batch je slao i po 400 kB svake 2–3 s). */
+  app.use(['/api/senzori/batch', '/api/senzori/upload', '/api/senzori/sesije'], function (req, res) {
+    greska(res, 410, 'Server više ne prima mjerenja, samo slike (POST /api/senzori/slika). ' +
+      'Nadogradite aplikaciju ADIP Senzori na verziju 1.7 ili noviju.');
+  });
+  naPocetak('ukinute rute');
 
   /* server.js poslužuje cijeli direktorij kao statiku (express.static(__dirname)),
-     pa bi data/senzori/ (index.json s deviceId, tokeni.json) bio javno dostupan.
-     Blokada ide na sam početak lanca, ispred statike. */
+     pa bi data/senzori/ (tokeni.json, slike.json s deviceId) bio javno dostupan.
+     Blokada ide na sam početak lanca, ispred statike. Slike idu preko API-ja. */
   app.use('/data/senzori', function (req, res) { res.status(404).send('Not found'); });
   naPocetak('blokadu data/senzori');
 
   const jsonMali = express.json({ limit: '10kb' });
-
-  const upload = multer({
-    dest: TMP_DIR,
-    limits: { fileSize: opcije.uploadLimit || 50 * 1024 * 1024, files: 1 }
-  });
+  const jpegTijelo = express.raw({ type: 'image/jpeg', limit: opcije.slikaLimit || MAX_BAJTOVA });
 
   /* ── rute ─────────────────────────────────────────── */
 
   app.get('/api/senzori/status', function (req, res) {
-    res.json({ ok: true, service: 'adip-senzori', version: 2, time: new Date().toISOString() });
+    res.json({ ok: true, service: 'adip-senzori', version: 3, slike: true, maxSlika: maxSlika, time: new Date().toISOString() });
   });
 
   /* ── upravljanje tokenima (lozinka) ── */
@@ -326,7 +350,7 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
   app.post('/api/senzori/tokeni', jsonMali, function (req, res) {
     const b = req.body || {};
     if (!provjeriLozinku(req, res, b.lozinka)) return;
-    const naziv = tekst(b.naziv, 100).replace(/[\r\n\t]/g, ' ').trim() || 'Bez naziva';
+    const naziv = tekst(b.naziv, 100).trim() || 'Bez naziva';
     try {
       const svi = citajTokene();
       const token = crypto.randomBytes(32).toString('hex');
@@ -361,230 +385,83 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
     }
   });
 
-  /* Provjera tokena iz aplikacije. */
+  /* Provjera tokena iz aplikacije (aplikacija je zove prije svakog slanja slike). */
   app.get('/api/senzori/token', provjeriToken, function (req, res) {
     const t = req.senzoriToken;
     res.json({ ok: true, id: t.id, naziv: t.naziv, created: t.created });
   });
 
-  app.post('/api/senzori/batch', provjeriToken, function (req, res) {
-    const b = req.body || {};
-    const p = csvPutanja(b.sessionId);
-    if (!p) return greska(res, 400, 'Neispravan sessionId (dopušteno A-Z a-z 0-9 _ -, najviše 64 znaka).');
-    if (typeof b.deviceId !== 'string' || !b.deviceId) return greska(res, 400, 'Nedostaje deviceId.');
-    if (!Array.isArray(b.columns) || !b.columns.length || !b.columns.every(function (c) { return typeof c === 'string' && /^[A-Za-z0-9_]{1,32}$/.test(c); })) {
-      return greska(res, 400, 'Neispravni columns.');
-    }
-    if (!Array.isArray(b.rows)) return greska(res, 400, 'Nedostaje rows.');
+  /* ── slike ── */
 
-    const ncol = b.columns.length;
-    const linije = [];
-    for (let i = 0; i < b.rows.length; i++) {
-      const r = b.rows[i];
-      if (!Array.isArray(r) || r.length !== ncol) return greska(res, 400, 'Redak ' + i + ' nema ' + ncol + ' vrijednosti.');
-      const c = r.map(celija);
-      if (c.indexOf(null) !== -1) return greska(res, 400, 'Redak ' + i + ' sadrži vrijednost koja nije broj ni null.');
-      linije.push(c.join(','));
-    }
-
-    try {
-      const idx = citajIndex();
-      let m = idx[b.sessionId];
-      const sada = new Date().toISOString();
-
-      if (m && fs.existsSync(p)) {
-        if ((m.columns || STUPCI).join(',') !== b.columns.join(',')) {
-          return greska(res, 409, 'Stupci se ne podudaraju sa stupcima sesije: ' + (m.columns || STUPCI).join(','));
-        }
-      } else {
-        /* Prvi dio — nova sesija: komentari s metapodacima + zaglavlje. */
-        const sr = Number(b.sampleRateHz);
-        m = {
-          sessionId: b.sessionId,
-          deviceId: tekst(b.deviceId),
-          deviceModel: tekst(b.deviceModel),
-          appVersion: tekst(b.appVersion, 50),
-          startedAt: tekst(b.startedAt, 50) || sada,
-          sampleRateHz: Number.isFinite(sr) ? sr : null,
-          columns: b.columns.slice(),
-          rows: 0,
-          createdAt: sada,
-          tokenId: req.senzoriToken.id
-        };
-        const glava =
-          '# sessionId=' + m.sessionId + '\n' +
-          '# deviceId=' + m.deviceId.replace(/[\r\n]/g, ' ') + '\n' +
-          (m.deviceModel ? '# deviceModel=' + m.deviceModel.replace(/[\r\n]/g, ' ') + '\n' : '') +
-          '# startedAt=' + m.startedAt.replace(/[\r\n]/g, ' ') + '\n' +
-          (m.sampleRateHz != null ? '# sampleRateHz=' + m.sampleRateHz + '\n' : '') +
-          m.columns.join(',') + '\n';
-        fs.writeFileSync(p, glava, 'utf8');
-      }
-
-      if (linije.length) fs.appendFileSync(p, linije.join('\n') + '\n', 'utf8');
-      m.rows = (m.rows || 0) + linije.length;
-      m.updatedAt = sada;
-      m.tokenId = req.senzoriToken.id;
-      m.bytes = fs.statSync(p).size;
-      idx[b.sessionId] = m;
-      zapisiIndex(idx);
-
-      res.json({ ok: true, sessionId: b.sessionId, received: linije.length, total: m.rows });
-    } catch (e) {
-      console.error('[senzori] zapis batcha nije uspio:', e);
-      greska(res, 500, 'Zapis na disk nije uspio (' + (e.code || e.message) + ').');
-    }
-  });
-
-  app.post('/api/senzori/upload', provjeriToken, function (req, res) {
-    upload.single('file')(req, res, function (err) {
-      const f = req.file;
-      function pocisti() { if (f) fs.unlink(f.path, function () {}); }
-
+  /* Nova slika. Token se provjerava prije čitanja tijela; zatim se JPEG provjeri
+     (početak, kraj, dimenzije), spremi, a popis se skrati na zadnjih maxSlika. */
+  app.post('/api/senzori/slika', provjeriToken, function (req, res) {
+    jpegTijelo(req, res, function (err) {
       if (err) {
-        pocisti();
-        if (err.code === 'LIMIT_FILE_SIZE') return greska(res, 413, 'Datoteka je veća od dopuštenog (50 MB).');
-        return greska(res, 400, 'Neispravan upload: ' + err.message);
+        if (err.type === 'entity.too.large') return greska(res, 413, 'Slika je veća od dopuštenog (2 MB).');
+        return greska(res, 400, 'Neispravno tijelo zahtjeva: ' + err.message);
       }
-      const b = req.body || {};
-      const p = csvPutanja(b.sessionId);
-      if (!p) { pocisti(); return greska(res, 400, 'Neispravan sessionId (dopušteno A-Z a-z 0-9 _ -, najviše 64 znaka).'); }
-      if (!b.deviceId) { pocisti(); return greska(res, 400, 'Nedostaje deviceId.'); }
-      if (!f) return greska(res, 400, 'Nedostaje datoteka (polje "file").');
-
+      const buf = req.body;
+      if (!Buffer.isBuffer(buf) || !buf.length) {
+        return greska(res, 415, 'Očekuje se JPEG slika u tijelu (Content-Type: image/jpeg).');
+      }
+      const dim = jpegDimenzije(buf);
+      if (!dim || buf[buf.length - 2] !== 0xFF || buf[buf.length - 1] !== 0xD9) {
+        return greska(res, 400, 'Tijelo nije ispravna JPEG slika.');
+      }
+      const q = req.query || {};
+      const sada = Date.now();
+      const sr = Number(q.sampleRateHz);
+      const zapis = {
+        id: noviId(sada),
+        primljeno: new Date(sada).toISOString(),
+        od: vrijeme(q.od),
+        do: vrijeme(q.do),
+        uredaj: req.senzoriToken.naziv || '',
+        tokenId: req.senzoriToken.id,
+        deviceId: tekst(q.deviceId, 64),
+        deviceModel: tekst(q.deviceModel, 100),
+        appVersion: tekst(q.appVersion, 50),
+        sampleRateHz: Number.isFinite(sr) && sr > 0 ? sr : null,
+        bytes: buf.length,
+        sirina: dim.sirina,
+        visina: dim.visina
+      };
       try {
-        const d = rastaviCsv(fs.readFileSync(f.path, 'utf8'));
-        if (!d.zaglavlje || d.zaglavlje[0] !== 't_ms') {
-          pocisti();
-          return greska(res, 400, 'CSV nema zaglavlje koje počinje s t_ms.');
-        }
-        /* Metapodaci iz komentara (# kljuc=vrijednost), polja forme imaju prednost. */
-        const kom = {};
-        d.komentari.forEach(function (l) {
-          const mm = /^#\s*([A-Za-z0-9_]+)\s*=\s*(.*)$/.exec(l);
-          if (mm) kom[mm[1]] = mm[2].trim();
-        });
-        const sr = Number(b.sampleRateHz != null && b.sampleRateHz !== '' ? b.sampleRateHz : kom.sampleRateHz);
-        const prvi = d.redovi.length ? redUNiz(d.redovi[0])[0] : null;
-        const sada = new Date().toISOString();
-
-        fs.renameSync(f.path, p);   // zamjenjuje postojeću sesiju (atomarno)
-
-        const idx = citajIndex();
-        const stari = idx[b.sessionId] || {};
-        idx[b.sessionId] = {
-          sessionId: b.sessionId,
-          deviceId: tekst(b.deviceId),
-          deviceModel: tekst(b.deviceModel) || kom.deviceModel || stari.deviceModel || '',
-          appVersion: tekst(b.appVersion, 50) || kom.appVersion || stari.appVersion || '',
-          startedAt: kom.startedAt || stari.startedAt || (prvi != null ? new Date(prvi).toISOString() : sada),
-          sampleRateHz: Number.isFinite(sr) ? sr : (stari.sampleRateHz == null ? null : stari.sampleRateHz),
-          columns: d.zaglavlje,
-          rows: d.redovi.length,
-          createdAt: stari.createdAt || sada,
-          updatedAt: sada,
-          tokenId: req.senzoriToken.id,
-          bytes: fs.statSync(p).size
-        };
-        zapisiIndex(idx);
-        res.json({ ok: true, sessionId: b.sessionId, rows: d.redovi.length });
+        zapisiAtomarno(putanjaSlike(zapis.id), buf);
+        const popis = [zapis].concat(citajSlike()).slice(0, maxSlika);
+        zapisiAtomarno(SLIKE_FILE, popis);
+        pocistiSlike(popis);
+        res.json({ ok: true, id: zapis.id, url: '/api/senzori/slike/' + zapis.id + '.jpg', broj: popis.length });
       } catch (e) {
-        pocisti();
-        console.error('[senzori] upload nije uspio:', e);
-        greska(res, 500, 'Zapis na disk nije uspio (' + (e.code || e.message) + ').');
+        console.error('[senzori] zapis slike nije uspio:', e);
+        greska(res, 500, 'Zapis slike nije uspio (' + (e.code || e.message) + ').');
       }
     });
   });
 
-  app.get('/api/senzori/sesije', function (req, res) {
-    const idx = citajIndex();
-    const popis = Object.keys(idx).map(function (k) { return javniMeta(idx[k]); });
-    popis.sort(function (a, b) {
-      return String(b.startedAt || b.updatedAt).localeCompare(String(a.startedAt || a.updatedAt));
-    });
-    res.json(popis);
+  app.get('/api/senzori/slike', function (req, res) {
+    res.set('Cache-Control', 'no-cache');
+    res.json({ ok: true, maxSlika: maxSlika, slike: citajSlike().map(javnaSlika) });
   });
 
-  /* Zajednička provjera za rute s :id */
-  function nadjiSesiju(req, res) {
-    const p = csvPutanja(req.params.id);
-    if (!p) { greska(res, 400, 'Neispravan sessionId.'); return null; }
-    const m = citajIndex()[req.params.id];
-    if (!m || !fs.existsSync(p)) { greska(res, 404, 'Sesija ne postoji.'); return null; }
-    return { p: p, m: m };
-  }
+  /* Slika se ne mijenja (svaki upload dobiva novi id), pa se smije trajno keširati. */
+  app.get('/api/senzori/slike/:datoteka', function (req, res) {
+    const m = /^(.+)\.jpg$/.exec(req.params.datoteka);
+    const p = m && putanjaSlike(m[1]);
+    if (!p || !fs.existsSync(p)) return greska(res, 404, 'Slika ne postoji.');
+    // root + samo ime datoteke: sendFile inače odbija putanje s mapom koja počinje točkom
+    res.sendFile(path.basename(p), { root: SLIKE_DIR, maxAge: '365d', immutable: true, headers: { 'Content-Type': 'image/jpeg' } });
+  });
 
-  app.get('/api/senzori/sesije/:id', function (req, res) {
-    const s = nadjiSesiju(req, res);
-    if (!s) return;
-    let limit = parseInt(req.query.limit, 10);
-    if (!Number.isFinite(limit) || limit < 0) limit = 1000;
+  app.delete('/api/senzori/slike/:id', tokenIliLozinka, function (req, res) {
+    const p = putanjaSlike(req.params.id);
+    if (!p) return greska(res, 400, 'Neispravan id slike.');
     try {
-      const d = rastaviCsv(fs.readFileSync(s.p, 'utf8'));
-      const zadnji = limit ? d.redovi.slice(-limit) : [];
-      const out = javniMeta(s.m);
-      out.ok = true;
-      out.columns = d.zaglavlje || out.columns;
-      out.totalRows = d.redovi.length;
-      out.rows = zadnji.map(redUNiz);
-      res.json(out);
-    } catch (e) {
-      greska(res, 500, 'Čitanje nije uspjelo (' + (e.code || e.message) + ').');
-    }
-  });
-
-  /* Izbacuje red "# deviceId=…" iz komentara na početku CSV-a; ostatak
-     (od zaglavlja nadalje) prolazi nepromijenjen. */
-  function bezDeviceId() {
-    let glava = true, ostatak = '';
-    return new Transform({
-      transform: function (chunk, enc, cb) {
-        if (!glava) return cb(null, chunk);
-        ostatak += chunk.toString('utf8');
-        let out = '';
-        let i;
-        while (glava && (i = ostatak.indexOf('\n')) !== -1) {
-          const l = ostatak.slice(0, i + 1);
-          ostatak = ostatak.slice(i + 1);
-          if (/^#\s*deviceId\s*=/i.test(l)) continue;
-          if (l.trim() && !l.startsWith('#')) glava = false;
-          out += l;
-        }
-        if (!glava) { out += ostatak; ostatak = ''; }
-        cb(null, out);
-      },
-      flush: function (cb) {
-        cb(null, /^#\s*deviceId\s*=/i.test(ostatak) ? '' : ostatak);
-      }
-    });
-  }
-
-  app.get('/api/senzori/sesije/:id/csv', function (req, res) {
-    const s = nadjiSesiju(req, res);
-    if (!s) return;
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="' + req.params.id + '.csv"');
-    fs.createReadStream(s.p).pipe(bezDeviceId()).pipe(res);
-  });
-
-  /* Brisanje: valjani token ILI lozinka u X-Senzori-Lozinka. */
-  function tokenIliLozinka(req, res, next) {
-    const t = nadjiToken(req);
-    if (t) { req.senzoriToken = t; oznaciKoristenje(t); return next(); }
-    const loz = lozinkaIzZaglavlja(req);
-    if (!loz) return greska(res, 401, 'Nije dopušteno — potreban je token ili lozinka.');
-    if (provjeriLozinku(req, res, loz)) next();
-  }
-
-  app.delete('/api/senzori/sesije/:id', tokenIliLozinka, function (req, res) {
-    const p = csvPutanja(req.params.id);
-    if (!p) return greska(res, 400, 'Neispravan sessionId.');
-    try {
-      const idx = citajIndex();
-      const postoji = !!idx[req.params.id] || fs.existsSync(p);
-      if (!postoji) return greska(res, 404, 'Sesija ne postoji.');
-      delete idx[req.params.id];
-      zapisiIndex(idx);
+      const popis = citajSlike();
+      const ostale = popis.filter(function (s) { return s.id !== req.params.id; });
+      if (ostale.length === popis.length && !fs.existsSync(p)) return greska(res, 404, 'Slika ne postoji.');
+      zapisiAtomarno(SLIKE_FILE, ostale);
       fs.rmSync(p, { force: true });
       res.json({ ok: true });
     } catch (e) {
@@ -592,5 +469,7 @@ module.exports = function registrirajSenzoriApi(app, opcije) {
     }
   });
 
-  console.log('[senzori] API registriran → ' + DATA_DIR);
+  console.log('[senzori] API (slike) registriran → ' + DATA_DIR);
 };
+
+module.exports.jpegDimenzije = jpegDimenzije;

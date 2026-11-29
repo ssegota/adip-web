@@ -6,11 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ADIP Senzori - Astronomsko društvo "Istra" Pula</title>
   <meta name="description"
-    content="ADIP Senzori - Android aplikacija i web servis Astronomskog društva Istra Pula: akceleracija, svjetlo, infrazvuk, tlak i razina zvuka, mjerenja uživo.">
+    content="ADIP Senzori - Android aplikacija i web servis Astronomskog društva Istra Pula: akceleracija, svjetlo, infrazvuk, tlak i razina zvuka; slika zadnjeg sata mjerenja.">
   <link rel="icon" href="../sites/all/themes/black_hole/logo.png" type="image/png">
   <link rel="stylesheet" href="../css/modern.css?v=20261122b">
-  <link rel="stylesheet" href="senzori.css?v=3">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="senzori.css?v=4">
 </head>
 
 <body>
@@ -49,7 +48,7 @@
       <div class="container">
         <div class="section__header">
           <h1 class="section__title">ADIP <span class="text-gradient">Senzori</span></h1>
-          <p class="section__subtitle">Mjerenja mobitelom — akceleracija, svjetlo, infrazvuk, tlak i zvuk, uživo na webu</p>
+          <p class="section__subtitle">Mjerenja mobitelom — akceleracija, svjetlo, infrazvuk, tlak i zvuk, slika zadnjeg sata</p>
         </div>
 
         <!-- Uvod -->
@@ -57,8 +56,9 @@
           <div>
             <p>
               <strong>ADIP Senzori</strong> je Android aplikacija Astronomskog društva »Istra« Pula koja
-              senzorima mobitela bilježi mjerenja i šalje ih na ovu stranicu, gdje ih svatko može
-              pregledati i preuzeti kao CSV.
+              senzorima mobitela bilježi mjerenja. Sva mjerenja ostaju spremljena na mobitelu (zadnjih
+              7 dana), a aplikacija svakih sat vremena na ovu stranicu šalje jednu sliku s grafovima
+              senzora za zadnji sat. Ovdje se vidi najnovija slika i zadnjih 20 poslanih.
             </p>
             <ul class="sz-popis">
               <li><strong>Akceleracija</strong> — tri osi (x, y, z), m/s²</li>
@@ -74,32 +74,30 @@
             <a class="btn btn--primary"
               href="https://github.com/ssegota/adip-senzori/releases/latest/download/adip-senzori.apk">Preuzmi
               aplikaciju (APK)</a>
-            <p class="sz-napomena">Za Android. Za slanje mjerenja aplikaciji je potreban token
+            <p class="sz-napomena">Za Android. Za slanje slika aplikaciji je potreban token
               (vidi »Administracija« na dnu stranice).</p>
           </div>
         </div>
 
-        <!-- Sesije + grafovi -->
+        <!-- Slike: popis zadnjih 20 + odabrana slika -->
         <div class="sz-raspored">
-          <aside class="glass-card sz-sesije">
-            <div class="sz-sesije__glava">
-              <h2>Sesije</h2>
-              <label class="sz-uzivo" title="Osvježavanje svake 3 sekunde">
-                <input type="checkbox" id="sz-uzivo"> Uživo
-              </label>
+          <aside class="glass-card sz-slike">
+            <div class="sz-slike__glava">
+              <h2>Zadnje slike</h2>
+              <span class="sz-slike__broj" id="sz-broj"></span>
             </div>
             <div id="sz-admin-traka" class="sz-admin-traka hidden" role="status">
               <span>🔓 Prijavljen (administracija)</span> ·
               <button type="button" class="sz-link" id="sz-odjava">Odjava</button>
             </div>
             <button type="button" class="sz-link sz-prijava-link" id="sz-prijava-link">Prijava (administracija)</button>
-            <div id="sz-popis" class="sz-popis-sesija">
+            <div id="sz-popis" class="sz-popis-slika">
               <p class="sz-prazno">Učitavanje…</p>
             </div>
           </aside>
 
           <main class="glass-card sz-detalj" id="sz-detalj">
-            <p class="sz-prazno" id="sz-odaberi">Odaberite sesiju s popisa.</p>
+            <p class="sz-prazno" id="sz-odaberi">Učitavanje…</p>
             <div id="sz-sadrzaj" class="hidden">
               <div class="sz-detalj__glava">
                 <div>
@@ -107,26 +105,16 @@
                   <p class="sz-meta" id="sz-meta"></p>
                 </div>
                 <div class="sz-detalj__akcije">
-                  <button class="btn btn--primary btn--sm hidden" id="sz-na-uzivo" type="button"
-                    title="Vrati prikaz na najnovija mjerenja">↦ Uživo</button>
-                  <button class="btn btn--secondary btn--sm hidden" id="sz-cijela" type="button">Cijela sesija</button>
-                  <label class="sz-prozor" id="sz-prozor-omot"
-                    title="Širina prikazanog vremenskog prozora (isto za sve grafove). Povlačenjem grafa vodoravno pomičete prikaz; Ctrl + kotačić ili dva prsta mijenjaju širinu.">
-                    Prozor
-                    <select id="sz-prozor">
-                      <option value="" hidden>—</option>
-                      <option value="10">10 s</option>
-                      <option value="30">30 s</option>
-                      <option value="60" selected>60 s</option>
-                      <option value="300">5 min</option>
-                    </select>
-                  </label>
-                  <a class="btn btn--secondary btn--sm" id="sz-csv" href="#" download>Preuzmi CSV</a>
-                  <button class="btn btn--danger btn--sm hidden" id="sz-obrisi" type="button">Obriši sesiju</button>
+                  <button class="btn btn--secondary btn--sm" id="sz-starija" type="button">← Starija</button>
+                  <button class="btn btn--secondary btn--sm" id="sz-novija" type="button">Novija →</button>
+                  <button class="btn btn--danger btn--sm hidden" id="sz-obrisi" type="button">Obriši sliku</button>
                 </div>
               </div>
-              <p class="sz-napomena" id="sz-prikaz-info"></p>
-              <div id="sz-grafovi" class="sz-grafovi"></div>
+              <figure class="sz-slika">
+                <a id="sz-slika-link" href="#" target="_blank" rel="noopener" title="Otvori sliku u punoj veličini">
+                  <img id="sz-slika" alt="">
+                </a>
+              </figure>
             </div>
           </main>
         </div>
@@ -135,7 +123,7 @@
         <details class="glass-card sz-tokeni" id="sz-tokeni">
           <summary>Administracija (lozinka) — tokeni za aplikaciju</summary>
           <p class="sz-napomena">
-            Aplikacija šalje mjerenja s tokenom. Tokene izrađuje i opoziva te sesije briše samo član društva
+            Aplikacija šalje slike s tokenom. Tokene izrađuje i opoziva te slike briše samo član društva
             koji zna lozinku servisa. Lozinka se provjerava na serveru i pamti se samo dok je otvorena ova
             kartica preglednika (»Odjava« je briše).
           </p>
@@ -170,6 +158,7 @@
                 <li>U aplikaciji ADIP Senzori otvorite <strong>Postavke → Web servis</strong>.</li>
                 <li>URL: <code>https://adip.hr</code></li>
                 <li>Token: zalijepite gornji niz i spremite.</li>
+                <li>Uključite <strong>Šalji sliku na adip.hr</strong>.</li>
               </ol>
             </div>
 
@@ -226,7 +215,7 @@
   </div>
 
   <script src="../js/main.js?v=20261122c"></script>
-  <script src="senzori.js?v=5"></script>
+  <script src="senzori.js?v=6"></script>
 </body>
 
 </html>
