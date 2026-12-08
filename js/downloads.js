@@ -32,6 +32,7 @@ const downloadsTranslations = {
         noFiles: 'Trenutno nema datoteka za preuzimanje.',
         noMatch: 'Nijedna datoteka ne odgovara pretrazi.',
         preview: 'Pregled',
+        zoomIn: 'Povećaj', zoomOut: 'Smanji', openTab: 'Otvori u novoj kartici', close: 'Zatvori', page: 'Stranica',
         count: n => n + (n % 10 === 1 && n % 100 !== 11 ? ' datoteka' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' datoteke' : ' datoteka'))
     },
     en: {
@@ -46,6 +47,7 @@ const downloadsTranslations = {
         noFiles: 'No files available for download.',
         noMatch: 'No files match your search.',
         preview: 'Preview',
+        zoomIn: 'Zoom in', zoomOut: 'Zoom out', openTab: 'Open in new tab', close: 'Close', page: 'Page',
         count: n => n === 1 ? '1 file' : n + ' files'
     },
     it: {
@@ -60,6 +62,7 @@ const downloadsTranslations = {
         noFiles: 'Nessun file disponibile per il download.',
         noMatch: 'Nessun file corrisponde alla ricerca.',
         preview: 'Anteprima',
+        zoomIn: 'Ingrandisci', zoomOut: 'Riduci', openTab: 'Apri in una nuova scheda', close: 'Chiudi', page: 'Pagina',
         count: n => n === 1 ? '1 file' : n + ' file'
     }
 };
@@ -508,6 +511,7 @@ function setupPreviewModal() {
     if (!modal) return;
 
     const zatvori = () => {
+        zatvoriPdfCitac();
         modal.classList.remove('active');
         document.getElementById('preview-container').innerHTML = '';
     };
@@ -546,14 +550,7 @@ function openPreview(file) {
         img.alt = file.title;
         container.appendChild(img);
     } else if (ext === 'pdf') {
-        const iframe = document.createElement('iframe');
-        iframe.src = fullPath;
-        iframe.title = file.title;
-        iframe.style.width = '100%';
-        iframe.style.height = '50vh';
-        iframe.style.border = 'none';
-        iframe.style.marginBottom = '1rem';
-        container.appendChild(iframe);
+        otvoriPdfCitac(container, file, fullPath);
     } else {
         const iconDiv = document.createElement('div');
         iconDiv.className = 'preview-icon';
@@ -561,7 +558,153 @@ function openPreview(file) {
         container.appendChild(iconDiv);
     }
 
+    modal.querySelector('.modal').classList.toggle('preview-pdf', ext === 'pdf');
     modal.classList.add('active');
-    const closeBtn = document.getElementById('close-preview');
-    if (closeBtn) closeBtn.focus();
+    const fokus = ext === 'pdf' ? container.querySelector('.pdf-pages') : document.getElementById('close-preview');
+    if (fokus) fokus.focus();
+}
+
+/* =====================================================================
+ *  PDF čitač u pregledu: stranice crta pdf.js (isti kao za sličice), pa pregled
+ *  izgleda jednako u svim preglednicima i radi i na mobitelu, gdje <iframe> s PDF-om ne radi.
+ * ===================================================================== */
+
+const PDF_ZOOM = [0.5, 0.75, 1, 1.25, 1.5, 2];   // udio širine prozora; 1 = cijela širina
+const PDF_IKONE = {
+    minus: '<path d="M5 12h14"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    novi: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    preuzmi: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+    zatvori: '<path d="M18 6 6 18M6 6l12 12"/>'
+};
+const pdfIkona = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PDF_IKONE[k] + '</svg>';
+let pdfCitac = null;   // { task, observer } otvorenog dokumenta
+
+function zatvoriPdfCitac() {
+    if (!pdfCitac) return;
+    if (pdfCitac.observer) pdfCitac.observer.disconnect();
+    pdfCitac.task.destroy();
+    pdfCitac = null;
+}
+
+function otvoriPdfCitac(container, file, url) {
+    zatvoriPdfCitac();
+    const naslov = dlText(file, 'title');
+    const meta = [dlVelicina(file.fileSize), dlDatum(file)].filter(Boolean).join(' · ');
+    const r = document.createElement('div');
+    r.className = 'pdf-reader';
+    r.innerHTML =
+        '<div class="pdf-bar">' +
+            '<div class="pdf-bar__info"><strong class="pdf-bar__title"></strong><span class="pdf-bar__meta"></span></div>' +
+            '<div class="pdf-bar__tools">' +
+                '<span class="pdf-bar__page" aria-live="polite"></span>' +
+                '<button type="button" class="pdf-btn" data-z="-1">' + pdfIkona('minus') + '</button>' +
+                '<button type="button" class="pdf-btn" data-z="1">' + pdfIkona('plus') + '</button>' +
+                '<a class="pdf-btn" target="_blank" rel="noopener">' + pdfIkona('novi') + '</a>' +
+                '<a class="btn btn--primary pdf-dl" download>' + pdfIkona('preuzmi') + '<span></span></a>' +
+                '<button type="button" class="pdf-btn pdf-close">' + pdfIkona('zatvori') + '</button>' +
+            '</div>' +
+        '</div>' +
+        '<div class="pdf-pages" tabindex="0"></div>';
+    r.querySelector('.pdf-bar__title').textContent = naslov;
+    r.querySelector('.pdf-bar__meta').textContent = meta;
+    r.querySelector('.pdf-dl span').textContent = dt('download');
+    r.querySelector('.pdf-dl').href = url;
+    const novi = r.querySelector('a.pdf-btn');
+    novi.href = url;
+    [['[data-z="-1"]', 'zoomOut'], ['[data-z="1"]', 'zoomIn'], ['a.pdf-btn', 'openTab'], ['.pdf-close', 'close']].forEach(([sel, k]) => {
+        const el = r.querySelector(sel);
+        el.setAttribute('aria-label', dt(k));
+        el.title = dt(k);
+    });
+    r.querySelector('.pdf-close').addEventListener('click', () => document.getElementById('close-preview').click());
+    container.appendChild(r);
+
+    const stranice = r.querySelector('.pdf-pages');
+    const brojac = r.querySelector('.pdf-bar__page');
+    let z = PDF_ZOOM.indexOf(1);
+
+    ucitajPdfJs().then(lib => {
+        if (!r.isConnected) return;   // zatvoreno prije nego što se pdf.js učitao
+        const task = lib.getDocument({
+            url,
+            disableAutoFetch: true,     // stranice se dohvaćaju tek kad dođu na red
+            disableStream: true,
+            rangeChunkSize: 65536,
+            isEvalSupported: false,
+            cMapUrl: PDFJS_BASE + 'cmaps/',
+            cMapPacked: true,
+            standardFontDataUrl: PDFJS_BASE + 'standard_fonts/'
+        });
+        const citac = pdfCitac = { task, observer: null };
+        return task.promise.then(async doc => {
+            if (pdfCitac !== citac) return;   // u međuvremenu zatvoreno
+            const vp1 = (await doc.getPage(1)).getViewport({ scale: 1 });
+            const ukupno = doc.numPages;
+            for (let n = 1; n <= ukupno; n++) {
+                const el = document.createElement('div');
+                el.className = 'pdf-page';
+                el.dataset.n = n;
+                el.style.aspectRatio = vp1.width + ' / ' + vp1.height;
+                stranice.appendChild(el);
+            }
+
+            let red = Promise.resolve();          // jedna po jedna stranica
+            const vidljive = new Set();
+            const crtaj = el => { red = red.then(() => iscrtajPdfStranicu(doc, el, citac)).catch(() => {}); };
+            citac.observer = new IntersectionObserver(entries => entries.forEach(e => {
+                if (e.isIntersecting) { vidljive.add(e.target); crtaj(e.target); } else vidljive.delete(e.target);
+            }), { root: stranice, rootMargin: '800px 0px' });
+            stranice.querySelectorAll('.pdf-page').forEach(el => citac.observer.observe(el));
+
+            const azurirajBrojac = () => {
+                const sredina = stranice.scrollTop + stranice.clientHeight / 3;
+                let n = 1;
+                for (const el of stranice.children) { if (el.offsetTop <= sredina) n = +el.dataset.n; else break; }
+                brojac.textContent = dt('page') + ' ' + n + ' / ' + ukupno;
+            };
+            stranice.addEventListener('scroll', () => requestAnimationFrame(azurirajBrojac), { passive: true });
+            azurirajBrojac();
+
+            r.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => {
+                const novo = Math.max(0, Math.min(PDF_ZOOM.length - 1, z + +b.dataset.z));
+                if (novo === z) return;
+                const udio = stranice.scrollTop / (stranice.scrollHeight || 1);
+                z = novo;
+                stranice.style.setProperty('--pdf-z', PDF_ZOOM[z]);
+                stranice.scrollTop = udio * stranice.scrollHeight;   // ostani na istom mjestu u dokumentu
+                vidljive.forEach(crtaj);   // ostale se iscrtaju oštro kad dođu u vidno polje
+            }));
+        });
+    }).catch(err => {
+        // pdf.js nedostupan (CDN blokiran i sl.) - ugrađeni preglednik kao prije
+        console.warn('[ADIP preuzimanja] PDF čitač:', err && err.message);
+        stranice.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.src = url;
+        iframe.title = naslov;
+        stranice.appendChild(iframe);
+        r.querySelectorAll('[data-z]').forEach(b => { b.hidden = true; });
+    });
+}
+
+async function iscrtajPdfStranicu(doc, el, citac) {
+    const w = el.clientWidth;
+    if (pdfCitac !== citac || !w || +el.dataset.w === w) return;
+    el.dataset.w = w;
+    const page = await doc.getPage(+el.dataset.n);
+    const vp1 = page.getViewport({ scale: 1 });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vp = page.getViewport({ scale: w * dpr / vp1.width });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    if (pdfCitac !== citac) return;
+    el.style.aspectRatio = vp1.width + ' / ' + vp1.height;
+    el.replaceChildren(canvas);
+    el.classList.add('is-loaded');
 }
