@@ -8,7 +8,7 @@
   <meta name="description"
     content="Galleria immagini della Società Astronomica Istra Pola - astrofotografie, eventi, osservatorio">
   <link rel="icon" href="../sites/all/themes/black_hole/logo.png" type="image/png">
-  <link rel="stylesheet" href="../css/modern.css?v=20261122b">
+  <link rel="stylesheet" href="../css/modern.css?v=20261208">
   <style>
     .gallery-category {
       margin-bottom: 3rem;
@@ -113,36 +113,46 @@
       </div>
 
       <!-- Gallery Categories -->
-      <div class="grid grid--2">
-        <a href="galerija-povijest.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Storia dell'osservatorio</h3>
-          <p style="color: var(--text-secondary);">Foto storiche dell'Osservatorio di Pola attraverso gli anni.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">45 foto →</span>
+      <div class="gal-grid">
+        <a href="astrofotografija.html" class="gal-card gal-card--wide">
+          <img src="/galerija-naslovnice/astrofotografija.webp" alt="" loading="eager" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="astrofotografija">Visualizza galleria</span>
+            <h3>Astrofotografie</h3>
+            <p>Astrofotografie scattate dai membri della società. Luna, Marte, Giove, Saturno e altro.</p>
+          </div>
         </a>
-
-        <a href="astrofotografija.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Astrofotografie</h3>
-          <p style="color: var(--text-secondary);">Astrofotografie scattate dai membri della società.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">Luna, Marte, Giove, Saturno e altro →</span>
+        <a href="galerija-aktivnosti.html" class="gal-card gal-card--wide">
+          <img src="/galerija-naslovnice/aktivnosti.webp" alt="" loading="eager" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="aktivnosti">Visualizza galleria</span>
+            <h3>Foto delle attività</h3>
+            <p>Foto pubblicate con conferenze, osservazioni e laboratori.</p>
+          </div>
         </a>
-
-        <a href="galerija-aktivnosti.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Foto delle attività</h3>
-          <p style="color: var(--text-secondary);">Foto pubblicate con conferenze, osservazioni e laboratori.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;" id="activity-gallery-teaser">Visualizza galleria →</span>
+        <a href="galerija-povijest.html" class="gal-card">
+          <img src="/galerija-naslovnice/povijest.webp" alt="" loading="lazy" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="povijest">Visualizza galleria</span>
+            <h3>Storia dell'osservatorio</h3>
+            <p>Foto storiche dell'Osservatorio di Pola attraverso gli anni.</p>
+          </div>
         </a>
-
-        <a href="galerija-posjete.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Visite, osservazioni e conferenze</h3>
-          <p style="color: var(--text-secondary);">Foto di visite all'osservatorio, osservazioni pubbliche e conferenze.
-          </p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">Visualizza galleria →</span>
+        <a href="galerija-posjete.html" class="gal-card">
+          <img src="/galerija-naslovnice/posjete.webp" alt="" loading="lazy" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="posjete">Visualizza galleria</span>
+            <h3>Visite, osservazioni e conferenze</h3>
+            <p>Foto di visite all'osservatorio, osservazioni pubbliche e conferenze.</p>
+          </div>
         </a>
-
-        <a href="galerija-ostalo.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Altre immagini</h3>
-          <p style="color: var(--text-secondary);">Varie foto dalle attività della Società Astronomica.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">Visualizza galleria →</span>
+        <a href="galerija-ostalo.html" class="gal-card">
+          <img src="/galerija-naslovnice/ostalo.webp" alt="" loading="lazy" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="ostalo">Visualizza galleria</span>
+            <h3>Altre immagini</h3>
+            <p>Varie foto dalle attività della Società Astronomica.</p>
+          </div>
         </a>
       </div>
     </div>
@@ -184,20 +194,18 @@
 
   <script src="../js/main.js?v=20261122c"></script>
   <script>
-    // Numero di foto delle attività sulla scheda della galleria
+    // Broj fotografija na karticama (isti podaci koje čitaju galerije); bez podataka ostaje zadani tekst
     (async () => {
-      const teaser = document.getElementById('activity-gallery-teaser');
-      if (!teaser) return;
+      const base = /\/(en|it)\//.test(location.pathname) ? '../' : '';
+      const lang = document.documentElement.lang;
+      const word = n => lang === 'en' ? (n === 1 ? 'photo' : 'photos') : lang === 'it' ? 'foto'
+        : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'fotografije' : 'fotografija';
       try {
-        const isSubdir = window.location.pathname.includes('/en/') || window.location.pathname.includes('/it/');
-        const res = await fetch((isSubdir ? '../' : '') + 'data/aktivnosti.json');
-        if (!res.ok) return;
-        const data = await res.json();
-        const count = (data || []).reduce((sum, a) => sum + ((a.images || []).length), 0);
-        if (count > 0) teaser.textContent = count + ' foto →';
-      } catch (err) {
-        // Ignora silenziosamente - resta il testo predefinito
-      }
+        const [gal, akt] = await Promise.all(['galerija', 'aktivnosti'].map(f => fetch(base + 'data/' + f + '.json').then(r => r.json())));
+        const n = Object.fromEntries(Object.entries(gal).map(([k, v]) => [k, (Array.isArray(v) ? v : Object.values(v).flat()).length]));
+        n.aktivnosti = akt.reduce((s, a) => s + (a.images || []).length, 0);
+        document.querySelectorAll('[data-gal]').forEach(el => { const c = n[el.dataset.gal]; if (c) el.textContent = c + ' ' + word(c); });
+      } catch (err) { /* ostaje zadani tekst */ }
     })();
 
     // Upload form for admin

@@ -8,7 +8,7 @@
   <meta name="description"
     content="Image Gallery of Astronomical Society Istra Pula - astrophotography, events, observatory">
   <link rel="icon" href="../sites/all/themes/black_hole/logo.png" type="image/png">
-  <link rel="stylesheet" href="../css/modern.css?v=20261122b">
+  <link rel="stylesheet" href="../css/modern.css?v=20261208">
   <style>
     .gallery-category {
       margin-bottom: 3rem;
@@ -113,36 +113,46 @@
       </div>
 
       <!-- Gallery Categories -->
-      <div class="grid grid--2">
-        <a href="galerija-povijest.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Observatory History</h3>
-          <p style="color: var(--text-secondary);">Historical photos of Pula Observatory throughout the years.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">45 photos →</span>
+      <div class="gal-grid">
+        <a href="astrofotografija.html" class="gal-card gal-card--wide">
+          <img src="/galerija-naslovnice/astrofotografija.webp" alt="" loading="eager" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="astrofotografija">View gallery</span>
+            <h3>Astrophotography</h3>
+            <p>Astrophotographs taken by society members. Moon, Mars, Jupiter, Saturn and more.</p>
+          </div>
         </a>
-
-        <a href="astrofotografija.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Astrophotography</h3>
-          <p style="color: var(--text-secondary);">Astrophotographs taken by society members.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">Moon, Mars, Jupiter, Saturn and more →</span>
+        <a href="galerija-aktivnosti.html" class="gal-card gal-card--wide">
+          <img src="/galerija-naslovnice/aktivnosti.webp" alt="" loading="eager" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="aktivnosti">View gallery</span>
+            <h3>Activity Photos</h3>
+            <p>Photos published with lectures, observations and workshops.</p>
+          </div>
         </a>
-
-        <a href="galerija-aktivnosti.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Activity Photos</h3>
-          <p style="color: var(--text-secondary);">Photos published with lectures, observations and workshops.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;" id="activity-gallery-teaser">View gallery →</span>
+        <a href="galerija-povijest.html" class="gal-card">
+          <img src="/galerija-naslovnice/povijest.webp" alt="" loading="lazy" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="povijest">View gallery</span>
+            <h3>Observatory History</h3>
+            <p>Historical photos of Pula Observatory throughout the years.</p>
+          </div>
         </a>
-
-        <a href="galerija-posjete.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Visits, Observations and Lectures</h3>
-          <p style="color: var(--text-secondary);">Photos from observatory visits, public observations and lectures.
-          </p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">View gallery →</span>
+        <a href="galerija-posjete.html" class="gal-card">
+          <img src="/galerija-naslovnice/posjete.webp" alt="" loading="lazy" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="posjete">View gallery</span>
+            <h3>Visits, Observations and Lectures</h3>
+            <p>Photos from observatory visits, public observations and lectures.</p>
+          </div>
         </a>
-
-        <a href="galerija-ostalo.html" class="glass-card" style="text-decoration: none;">
-          <h3 style="color: var(--accent-primary); margin-bottom: 0.5rem;">Other Images</h3>
-          <p style="color: var(--text-secondary);">Various photos from Astronomical Society activities.</p>
-          <span style="color: var(--accent-secondary); font-size: 0.9rem;">View gallery →</span>
+        <a href="galerija-ostalo.html" class="gal-card">
+          <img src="/galerija-naslovnice/ostalo.webp" alt="" loading="lazy" decoding="async">
+          <div class="gal-card__body">
+            <span class="gal-card__count" data-gal="ostalo">View gallery</span>
+            <h3>Other Images</h3>
+            <p>Various photos from Astronomical Society activities.</p>
+          </div>
         </a>
       </div>
     </div>
@@ -184,20 +194,18 @@
 
   <script src="../js/main.js?v=20261122c"></script>
   <script>
-    // Number of activity photos shown on the gallery card
+    // Broj fotografija na karticama (isti podaci koje čitaju galerije); bez podataka ostaje zadani tekst
     (async () => {
-      const teaser = document.getElementById('activity-gallery-teaser');
-      if (!teaser) return;
+      const base = /\/(en|it)\//.test(location.pathname) ? '../' : '';
+      const lang = document.documentElement.lang;
+      const word = n => lang === 'en' ? (n === 1 ? 'photo' : 'photos') : lang === 'it' ? 'foto'
+        : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'fotografije' : 'fotografija';
       try {
-        const isSubdir = window.location.pathname.includes('/en/') || window.location.pathname.includes('/it/');
-        const res = await fetch((isSubdir ? '../' : '') + 'data/aktivnosti.json');
-        if (!res.ok) return;
-        const data = await res.json();
-        const count = (data || []).reduce((sum, a) => sum + ((a.images || []).length), 0);
-        if (count > 0) teaser.textContent = count + ' photos →';
-      } catch (err) {
-        // Silently ignore - the default text stays
-      }
+        const [gal, akt] = await Promise.all(['galerija', 'aktivnosti'].map(f => fetch(base + 'data/' + f + '.json').then(r => r.json())));
+        const n = Object.fromEntries(Object.entries(gal).map(([k, v]) => [k, (Array.isArray(v) ? v : Object.values(v).flat()).length]));
+        n.aktivnosti = akt.reduce((s, a) => s + (a.images || []).length, 0);
+        document.querySelectorAll('[data-gal]').forEach(el => { const c = n[el.dataset.gal]; if (c) el.textContent = c + ' ' + word(c); });
+      } catch (err) { /* ostaje zadani tekst */ }
     })();
 
     // Upload form for admin
