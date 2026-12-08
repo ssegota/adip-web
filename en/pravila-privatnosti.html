@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy | Pula Observatory</title>
+    <link rel="icon" href="../sites/all/themes/black_hole/logo.png" type="image/png">
+    <link rel="stylesheet" href="../css/modern.css?v=20261122b">
+</head>
+
+<body class="page-blur">
+    <!-- Header -->
+    <header class="header">
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span><span></span></button>
+        <a href="index.html" class="header__logo">
+            <img src="../sites/all/themes/black_hole/logo.png" alt="ADIP Logo">
+            <div>
+                <div class="header__title">Pula Observatory</div>
+                <div class="header__subtitle">Astronomical Society "Istra" Pula</div>
+            </div>
+        </a>
+        <nav class="nav" id="main-nav">
+            <button class="nav__close" id="nav-close" type="button" aria-label="Close menu">✕</button>
+            <a href="index.html" class="nav__link">Home</a>
+            <a href="aktivnosti.html" class="nav__link">Activities</a>
+            <a href="galerija-slika.html" class="nav__link">Gallery</a>
+            <a href="povijest-zvjezdarnice.html" class="nav__link">History</a>
+            <a href="posjet-pulskoj-zvjezdarnici.html" class="nav__link">Visit Us</a>
+            <a href="radovi.html" class="nav__link">Papers</a>
+            <a href="servisi.html" class="nav__link">Services</a>
+            <a href="downloads.html" class="nav__link">Downloads</a>
+            <a href="../tecaj/index.html" class="nav__link">Astronomy Course</a>
+            <a href="astronomsko-drustvo-istra-pula.html" class="nav__link">About Us</a>
+            <div class="nav__spacer"></div>
+            <button class="btn btn--secondary nav__login" id="sidebar-login-btn">Login</button>
+        </nav>
+        <div class="nav-overlay" id="nav-overlay"></div>
+        <div class="user-controls">
+            <div class="lang-selector">
+                <button class="lang-current">EN ▼</button>
+                <div class="lang-dropdown">
+                    <a href="/pravila-privatnosti.html" class="lang-option" data-lang="hr">HR</a>
+                    <a href="/en/pravila-privatnosti.html" class="lang-option active" data-lang="en">EN</a>
+                    <a href="/it/pravila-privatnosti.html" class="lang-option" data-lang="it">IT</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-content">
+        <div class="container" style="max-width: 860px;">
+            <div class="section__header" style="padding-top: 2rem;">
+                <h1 class="section__title">Privacy Policy</h1>
+                <p class="section__subtitle">How we handle data</p>
+            </div>
+            <article class="glass-card legal" style="margin-bottom: 3rem; line-height: 1.7;">
+                <p style="color: var(--text-muted);">Last updated: 8 December 2026</p>
+                <h2 style="margin: 2rem 0 .75rem;">Who we are</h2>
+                <p>Astronomsko društvo „Istra” Pula (ADIP, Astronomical Society Istra Pula), Park Monte Zaro 2, 52100 Pula, Croatia. Contact: <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>, <a href="tel:+385912141966">+385 91 214 1966</a>.</p>
+                <h2 style="margin: 2rem 0 .75rem;">The adip.hr website</h2>
+                <ul><li>We use no analytics, no advertising and no tracking cookies.</li><li>Our hosting provider’s server logs technical data about visits (IP address, time, requested page, browser type) for security and operation of the site. Logs are kept for a limited time and are not used to identify visitors.</li><li>Some tools (e.g. the tide calculator) remember your choice only in your own browser (localStorage). This data is not sent to us.</li><li>A login cookie is set only for the society’s administrators when they sign in.</li></ul>
+                <h2 style="margin: 2rem 0 .75rem;">YouTube and YouTube API Services</h2>
+                <p>To publish our own short videos on our channel <a href="https://www.youtube.com/@ADIP1973" target="_blank" rel="noopener">youtube.com/@ADIP1973</a> we use an internal tool, <strong>ADIP Shorts</strong>, which uses <strong>YouTube API Services</strong>.</p><ul><li>The tool is used only by the society, on its own Google account. No other users sign in to it.</li><li>It accesses only our own channel and only to upload videos (scope <code>youtube.upload</code>). It does not read, collect or store data of any other YouTube users.</li><li>We store only the access token for our own account (on a device owned by the society) and a list of uploaded videos (label, video ID, date). Nothing is shared with third parties.</li><li>By using YouTube you agree to be bound by the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>. Google’s processing of data is governed by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</li><li>Access of the tool to a Google account can be revoked at any time via the <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener">Google security settings page</a>.</li><li>After access is revoked, or on request sent to <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>, we delete the stored token within 7 days at the latest.</li></ul>
+                <h2 style="margin: 2rem 0 .75rem;">Your rights</h2>
+                <p>You have the right to access, correct and delete your personal data and the right to object. Send requests to <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>. You can also lodge a complaint with the Croatian Personal Data Protection Agency (<a href="https://azop.hr" target="_blank" rel="noopener">azop.hr</a>).</p>
+            </article>
+        </div>
+    </main>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal">
+            <div class="modal__header">
+                <h3 class="modal__title">Login</h3>
+                <p style="color: var(--text-secondary);">Enter your credentials</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-input" id="login-username" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="login-password" required>
+                </div>
+                <div id="login-message" style="margin-bottom: 1rem;"></div>
+                <button type="submit" class="btn btn--primary" style="width: 100%;">Login</button>
+            </form>
+            <button class="btn btn--secondary" style="width: 100%; margin-top: 0.5rem;"
+                id="close-modal-login">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer__contact">
+        <strong>Astronomical Society "Istra" Pula</strong><br>
+        Observatory: Park Monte Zaro 2, 52100 Pula, Croatia<br>
+        Email: <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a> | Tel: <a href="tel:+385912141966">+385 91 214 1966</a><br>
+        <span class="footer__seat"><a href="https://www.ztkpula.hr/hr/" target="_blank" rel="noopener">Association of Technical Culture Pula</a>, Glavinićev uspon 1, 52100 Pula</span><br>
+      <span class="footer__legal"><a href="/en/pravila-privatnosti.html">Privacy Policy</a> · <a href="/en/uvjeti-koristenja.html">Terms of Service</a></span>
+      </div>
+    </footer>
+
+    <script src="../js/main.js?v=20261122c"></script>
+</body>
+
+</html>
