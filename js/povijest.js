@@ -522,18 +522,25 @@
 
     /* ---------- Lightbox (iz main.js) ---------- */
     function initFigures() {
-        document.addEventListener('click', e => {
-            const fig = e.target.closest('.ph .ph-fig');
-            if (!fig || typeof openLightbox !== 'function') return;
+        if (typeof openLightbox !== 'function') return;
+        const path = fig => new URL(fig.querySelector('img').getAttribute('src'), location.href).pathname;
+        const open = fig => {
             const group = fig.dataset.group;
             const figs = group ? $$(`.ph .ph-fig[data-group="${group}"]`) : [fig];
             const images = figs.map(f => {
                 const img = f.querySelector('img');
                 const cap = f.querySelector('figcaption');
-                return { src: new URL(img.getAttribute('src'), location.href).pathname, description: cap ? cap.textContent.trim() : img.alt };
+                return { src: path(f), description: cap ? cap.textContent.trim() : img.alt };
             });
             openLightbox(images, figs.indexOf(fig), true);
+        };
+        document.addEventListener('click', e => {
+            const fig = e.target.closest('.ph .ph-fig');
+            if (fig) open(fig);
         });
+        const all = $$('.ph .ph-fig');
+        const shared = all[takeSharedImage(all.map(path))];
+        if (shared) open(shared);
     }
 
     document.addEventListener('DOMContentLoaded', () => {

@@ -1185,9 +1185,16 @@ select {
     font-size: 0.8rem;
 }
 
-/* Gumb »Puna rezolucija« - otvara original u novoj kartici */
-.lightbox__full {
+/* Gumbi »Puna rezolucija« (original u novoj kartici) i »Podijeli« */
+.lightbox__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
     margin-top: 0.75rem;
+}
+
+.lightbox__full {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -1197,8 +1204,10 @@ select {
     border: 1px solid var(--border-glass);
     border-radius: var(--radius-xl);
     color: white;
+    font-family: inherit;
     font-size: 0.85rem;
     text-decoration: none;
+    cursor: pointer;
     opacity: 0.85;
     transition: var(--transition-fast);
 }
@@ -1218,6 +1227,23 @@ select {
 .lightbox__full-size {
     opacity: 0.75;
 }
+
+/* »Podijeli« samo kao ikona (Preuzimanja): nakon kopiranja natpis u oblačiću */
+.share-icon { position: relative; cursor: pointer; }
+.share-icon:not(.is-copied) span { display: none; }
+.share-icon span {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.4rem);
+    z-index: 1;
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent-primary);
+    color: var(--bg-primary);
+    font: 600 0.8rem/1.3 Inter, sans-serif;
+    white-space: nowrap;
+}
+.pdf-btn.share-icon span { top: calc(100% + 0.4rem); bottom: auto; }
 
 /* Category Pills */
 .category-pills {
