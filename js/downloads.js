@@ -10,7 +10,7 @@
  *     dijelove datoteke HTTP Range zahtjevima, a gotova sličica se pamti
  *     u localStorage pa se drugi put ne crta ponovno,
  *   - sve ostalo (ili greška) dobiva ikonu tipa datoteke.
- *  Ovisi o: main.js (getCurrentLang, shareButton), ikone.js (adipIkona).
+ *  Ovisi o: main.js (getCurrentLang, isLoggedIn, shareButton), ikone.js (adipIkona).
  * ===================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -219,7 +219,7 @@ function postaviSliku(thumb, src, onFail) {
 function ucitajPdfSlicicu(thumb, file, url) {
     const kljuc = file.filePath + '|' + (file.fileSize || '');
     const spremljeno = cacheGet(kljuc);
-    if (spremljeno) { postaviSliku(thumb, spremljeno); return; }
+    if (spremljeno) { postaviSliku(thumb, spremljeno); spremiNaServer(file, spremljeno); return; }
 
     thumb.classList.add('is-loading');
     uRed(() => iscrtajPdfSlicicu(url))
@@ -233,10 +233,10 @@ function ucitajPdfSlicicu(thumb, file, url) {
         });
 }
 
-/* Iscrtanu sličicu pošalji serveru da je idući posjetitelji dobiju gotovu
- * (bez skidanja PDF-a). Server je prima samo za PDF koji još nema sličicu. */
+/* Urednikov preglednik odmah nakon uploada pošalje iscrtanu sličicu serveru, da je
+ * posjetitelji dobiju gotovu (bez skidanja PDF-a). Server traži prijavu. */
 async function spremiNaServer(file, dataUrl) {
-    if (file.thumbnailPath || !file.id) return false;
+    if (file.thumbnailPath || !file.id || !isLoggedIn()) return false;
     try {
         const blob = await (await fetch(dataUrl)).blob();
         const fd = new FormData();
