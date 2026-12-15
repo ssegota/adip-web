@@ -133,7 +133,8 @@ async function main() {
         check('prijava s tuđeg Origin -> 403', res.status === 403, res.status);
         res = await req('POST', '/api/login', { body: { username: 'admin', password: PASS }, headers: { Origin: BASE } });
         check('prijava -> 200', res.status === 200 && res.json.success === true && !('token' in res.json), res.json);
-        check('kolačić HttpOnly + SameSite=Strict', /adip_sess=[A-Za-z0-9_-]{40,}/.test(res.setCookie) && /HttpOnly/i.test(res.setCookie) && /SameSite=Strict/i.test(res.setCookie), res.setCookie);
+        check('HTTP: zaseban kolačić bez Secure', /^adip_sess_http=/.test(res.setCookie) && !/Secure/i.test(res.setCookie), res.setCookie);
+        check('kolačić HttpOnly + SameSite=Strict', /adip_sess_http=[A-Za-z0-9_-]{40,}/.test(res.setCookie) && /HttpOnly/i.test(res.setCookie) && /SameSite=Strict/i.test(res.setCookie), res.setCookie);
         const cookie = res.setCookie.split(';')[0];
 
         res = await req('GET', '/api/session', { cookie });
@@ -142,6 +143,23 @@ async function main() {
         check('bez kolačića nije prijavljen', res.json && res.json.authenticated === false, res.json);
         res = await req('GET', '/api/session', { cookie: 'adip_sess=' + 'A'.repeat(43) });
         check('lažni token nije prijavljen', res.json && res.json.authenticated === false, res.json);
+
+        // HTTPS prijava: Secure kolačić; odjava poništava obje sesije koje preglednik pošalje
+        {
+            const https = { Origin: 'https://adip.hr', 'X-Forwarded-Host': 'adip.hr' };
+            const body = { username: 'admin', password: PASS };
+            const s = await req('POST', '/api/login', { body, headers: https });
+            check('HTTPS: kolačić adip_sess sa Secure', /^adip_sess=/.test(s.setCookie) && /; Secure/.test(s.setCookie), s.setCookie);
+            const h = await req('POST', '/api/login', { body, headers: { Origin: BASE } });
+            const sc = s.setCookie.split(';')[0], hc = h.setCookie.split(';')[0];
+            res = await req('GET', '/api/session', { cookie: 'adip_sess=' + 'A'.repeat(43) + '; ' + hc });
+            check('istekli HTTPS kolačić ne smeta HTTP sesiji', res.json.authenticated === true, res.json);
+            await req('POST', '/api/logout', { cookie: sc + '; ' + hc, headers: https });
+            for (const c of [sc, hc]) {
+                res = await req('GET', '/api/session', { cookie: c });
+                check('odjava poništava ' + c.split('=')[0], res.json.authenticated === false, res.json);
+            }
+        }
 
         // 4. S prijavom: ne-javne rute prolaze provjeru (nepostojeći id -> 404/400, nikad 401)
         for (const r of mutating) {
