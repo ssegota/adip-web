@@ -42,6 +42,7 @@ app.use(bodyParser.json());
 // JSON podaci se uvijek provjeravaju da se promjene (npr. brisanje) odmah vide.
 // .well-known (npr. AutoSSL / ACME provjera) ostaje dostupan kao i prije
 app.use('/.well-known', express.static(path.join(__dirname, '.well-known')));
+app.use(require('./lib/share-preview'));
 app.use(express.static(__dirname, {
     dotfiles: 'ignore',
     setHeaders: (res, filePath) => {

@@ -412,7 +412,14 @@ function displayUrl(src) {
     return m[1] + rest.slice(0, i + 1) + 'display/' + rest.slice(i + 1).replace(/\.[^./]+$/, '') + '.jpg';
 }
 
+/* Stariji zapisi imaju putanju bez početne kose crte, pa se na /en/ i /it/ ne bi učitali.
+ * Samo za prikaz: server pri uređivanju briše slike čija se putanja razlikuje od spremljene. */
+function rootSrc(src) {
+    return String(src || '').replace(/^(?:galerija|aktivnosti-slike)\//, '/$&');
+}
+
 function setThumbSrc(img, src) {
+    src = rootSrc(src);
     const thumb = thumbUrl(src);
     if (thumb !== src) {
         img.addEventListener('error', () => { img.src = src; }, { once: true });
@@ -421,6 +428,7 @@ function setThumbSrc(img, src) {
 }
 
 function thumbImgHtml(src, alt, className) {
+    src = rootSrc(src);
     const cls = className ? ` class="${className}"` : '';
     return `<img${cls} src="${escapeHtml(thumbUrl(src))}" data-full="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.dataset.full">`;
 }
@@ -2257,6 +2265,97 @@ async function uploadImage(formData) {
     }
 }
 
+// ==================== Podijeli ====================
+/*
+ * Poveznica otvara baš tu sliku ili datoteku na našoj stranici:
+ *   galerija-posjete.html?slika=galerija/posjete/x.jpg, downloads.html?datoteka=<id>
+ * Parametar se samo uspoređuje s popisom koji stranica ionako prikazuje.
+ */
+const SHARE_ICON = '<svg class="ikona" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>';
+
+let sharedImage = new URLSearchParams(location.search).get('slika');
+
+/* Putanja slike od korijena stranice, npr. galerija/posjete/x y.jpg */
+function imageKey(src) {
+    const path = new URL(src, location.origin).pathname.slice(1);
+    try { return decodeURIComponent(path); } catch (e) { return path; }
+}
+
+/* Indeks slike iz poveznice ili -1; samo prvi put, da se ne otvara opet pri promjeni filtra */
+function takeSharedImage(srcs) {
+    const index = sharedImage ? srcs.findIndex(src => imageKey(src) === sharedImage) : -1;
+    sharedImage = null;
+    return index;
+}
+
+function shareUrl(page, param, value) {
+    const url = new URL(page, location.href);
+    url.search = param + '=' + encodeURIComponent(value).replace(/%2F/g, '/');
+    if (/(^|\.)adip\.hr$/.test(url.hostname)) url.protocol = 'https:';
+    return url.href;
+}
+
+function imageShareUrl(src) {
+    const key = imageKey(src);
+    const gallery = key.match(/^galerija\/(povijest|posjete|ostalo)\//);
+    const page = key.startsWith('aktivnosti-slike/') ? 'galerija-aktivnosti.html'
+        : key.startsWith('galerija/astrofotografija/') ? 'astrofotografija.html'
+            : gallery ? `galerija-${gallery[1]}.html`
+                : location.pathname; // slika koja nije u galeriji (Povijest zvjezdarnice)
+    return shareUrl(page, 'slika', key);
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (e) { /* na http:// nema Clipboard API-ja */ }
+    const focused = document.activeElement;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = 'position: fixed; top: 0; opacity: 0;';
+    document.body.appendChild(field);
+    field.select();
+    const ok = document.execCommand('copy');
+    field.remove();
+    if (focused) focused.focus({ preventScroll: true });
+    return ok;
+}
+
+/* Gumb koji kopira poveznicu; title = naziv stavke, za gumbe koji su samo ikona */
+function shareButton(className, getUrl, title) {
+    const label = tr({ hr: 'Podijeli', en: 'Share', it: 'Condividi' });
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = className;
+    btn.innerHTML = SHARE_ICON + '<span aria-live="polite"></span>';
+    const text = btn.querySelector('span');
+    text.textContent = label;
+    if (title) {
+        btn.classList.add('share-icon');
+        btn.title = label;
+        btn.setAttribute('aria-label', label + ': ' + title);
+    }
+    let timer;
+    btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const url = getUrl();
+        if (!await copyText(url)) {
+            prompt(tr({ hr: 'Kopirajte poveznicu:', en: 'Copy the link:', it: 'Copia il link:' }), url);
+            return;
+        }
+        text.textContent = tr({ hr: 'Poveznica kopirana', en: 'Link copied', it: 'Link copiato' });
+        btn.classList.add('is-copied');
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            text.textContent = label;
+            btn.classList.remove('is-copied');
+        }, 2000);
+    });
+    return btn;
+}
+
 // ==================== Lightbox Gallery ====================
 let lightboxImages = [];
 let currentImageIndex = 0;
@@ -2297,8 +2396,8 @@ function initLightbox() {
     const prevBtn = lightbox.querySelector('.lightbox__nav--prev');
     const nextBtn = lightbox.querySelector('.lightbox__nav--next');
 
-    // Gumb »Puna rezolucija« (otvara original u novoj kartici). Dodaje se i na
-    // stranice koje lightbox imaju u statičnom HTML-u.
+    // Gumbi »Puna rezolucija« (otvara original u novoj kartici) i »Podijeli«.
+    // Dodaju se i na stranice koje lightbox imaju u statičnom HTML-u.
     if (!lightbox.querySelector('.lightbox__full')) {
         const full = document.createElement('a');
         full.className = 'lightbox__full';
@@ -2311,7 +2410,10 @@ function initLightbox() {
             tr({ hr: 'Puna rezolucija', en: 'Full resolution', it: 'Risoluzione piena' });
         const content = lightbox.querySelector('.lightbox__content') || lightbox;
         const caption = content.querySelector('.lightbox__caption');
-        content.insertBefore(full, caption || null);
+        const actions = document.createElement('div');
+        actions.className = 'lightbox__actions';
+        actions.append(full, shareButton('lightbox__full', () => imageShareUrl(lightboxImages[currentImageIndex].src)));
+        content.insertBefore(actions, caption || null);
     }
 
     if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
@@ -2380,7 +2482,7 @@ function updateLightboxImage() {
 
     const desc = getLocalizedDescription(img.description);
     const src = lightboxRawPaths
-        ? img.src
+        ? rootSrc(img.src)
         : (img.src.startsWith('/') ? img.src : '/' + img.src);
 
     const imgEl = document.getElementById('lightbox-image');
@@ -2528,6 +2630,9 @@ function renderGallery(images, containerId, category) {
             if (item) openLightbox(window.galleryImages, parseInt(item.dataset.index, 10));
         });
     }
+
+    const shared = takeSharedImage(ordered.map(img => img.src));
+    if (shared >= 0) openLightbox(ordered, shared);
 }
 
 // Global function to delete gallery image
@@ -2728,6 +2833,11 @@ function renderActivityGallery(filterYear = 'all') {
         return;
     }
 
+    const images = activityGalleryShown.map(i => ({
+        src: i.src,
+        description: i.date ? `${i.title} — ${i.date}` : i.title
+    }));
+
     activityGalleryShown.forEach((item, index) => {
         const div = document.createElement('div');
         div.className = 'gallery-item';
@@ -2740,19 +2850,13 @@ function renderActivityGallery(filterYear = 'all') {
         img.decoding = 'async';
         div.appendChild(img);
 
-        div.addEventListener('click', () => {
-            openLightbox(
-                activityGalleryShown.map(i => ({
-                    src: i.src,
-                    description: i.date ? `${i.title} — ${i.date}` : i.title
-                })),
-                index,
-                true // zadrži originalne putanje
-            );
-        });
+        div.addEventListener('click', () => openLightbox(images, index, true)); // zadrži originalne putanje
 
         container.appendChild(div);
     });
+
+    const shared = takeSharedImage(images.map(img => img.src));
+    if (shared >= 0) openLightbox(images, shared, true);
 
     if (countEl) {
         countEl.textContent = `${activityGalleryShown.length} ${activityGalleryShown.length === 1

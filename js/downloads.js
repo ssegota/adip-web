@@ -10,7 +10,7 @@
  *     dijelove datoteke HTTP Range zahtjevima, a gotova sličica se pamti
  *     u localStorage pa se drugi put ne crta ponovno,
  *   - sve ostalo (ili greška) dobiva ikonu tipa datoteke.
- *  Ovisi o: main.js (getCurrentLang), ikone.js (adipIkona).
+ *  Ovisi o: main.js (getCurrentLang, shareButton), ikone.js (adipIkona).
  * ===================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -275,6 +275,11 @@ function lijenoUcitaj(thumb, fn) {
 
 let allDownloads = [];
 let dlSearchBound = false;
+let dlShared = new URLSearchParams(location.search).get('datoteka'); // id iz poveznice »Podijeli«
+
+function dlShareButton(className, file) {
+    return shareButton(className, () => shareUrl(location.pathname, 'datoteka', file.id), dlText(file, 'title'));
+}
 
 async function loadDownloads() {
     try {
@@ -285,6 +290,10 @@ async function loadDownloads() {
             f._trazi = dlNorm([f.title, dlText(f, 'title'), f.fileName, f.description, dlText(f, 'description'), f.fileType].join(' '));
         });
         filtriraj();
+
+        const shared = allDownloads.find(f => String(f.id) === dlShared);
+        dlShared = null;
+        if (shared) openPreview(shared);
 
         const searchInput = document.getElementById('downloads-search');
         if (searchInput && !dlSearchBound) {
@@ -389,7 +398,9 @@ function renderDownloads(files, searching) {
         a.innerHTML = dlIkona('download');
         a.addEventListener('click', e => e.stopPropagation());
         a.addEventListener('keydown', e => e.stopPropagation());
-        meta.append(info, a);
+        const share = dlShareButton('dl-download', file);
+        share.addEventListener('keydown', e => e.stopPropagation());
+        meta.append(info, share, a);
         body.appendChild(meta);
         card.appendChild(body);
 
@@ -617,6 +628,7 @@ function otvoriPdfCitac(container, file, url) {
         el.setAttribute('aria-label', dt(k));
         el.title = dt(k);
     });
+    novi.before(dlShareButton('pdf-btn', file));
     r.querySelector('.pdf-close').addEventListener('click', () => document.getElementById('close-preview').click());
     container.appendChild(r);
 
