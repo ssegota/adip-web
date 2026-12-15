@@ -960,7 +960,7 @@ app.delete('/api/downloads/:id', (req, res) => {
 // Prima se samo za postojeći PDF koji još nema sličicu, samo JPEG do 600 KB.
 const downloadThumbUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 600 * 1024, files: 1, fields: 0, parts: 1 }
+    limits: { fileSize: 600 * 1024, files: 1, fields: 0, parts: 2 } // multer 2.1 s parts: 1 odbije i jednu datoteku
 });
 
 app.post('/api/downloads/:id/thumbnail', (req, res) => {
