@@ -412,7 +412,14 @@ function displayUrl(src) {
     return m[1] + rest.slice(0, i + 1) + 'display/' + rest.slice(i + 1).replace(/\.[^./]+$/, '') + '.jpg';
 }
 
+/* Stariji zapisi imaju putanju bez početne kose crte, pa se na /en/ i /it/ ne bi učitali.
+ * Samo za prikaz: server pri uređivanju briše slike čija se putanja razlikuje od spremljene. */
+function rootSrc(src) {
+    return String(src || '').replace(/^(?:galerija|aktivnosti-slike)\//, '/$&');
+}
+
 function setThumbSrc(img, src) {
+    src = rootSrc(src);
     const thumb = thumbUrl(src);
     if (thumb !== src) {
         img.addEventListener('error', () => { img.src = src; }, { once: true });
@@ -421,6 +428,7 @@ function setThumbSrc(img, src) {
 }
 
 function thumbImgHtml(src, alt, className) {
+    src = rootSrc(src);
     const cls = className ? ` class="${className}"` : '';
     return `<img${cls} src="${escapeHtml(thumbUrl(src))}" data-full="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.dataset.full">`;
 }
@@ -2474,7 +2482,7 @@ function updateLightboxImage() {
 
     const desc = getLocalizedDescription(img.description);
     const src = lightboxRawPaths
-        ? img.src
+        ? rootSrc(img.src)
         : (img.src.startsWith('/') ? img.src : '/' + img.src);
 
     const imgEl = document.getElementById('lightbox-image');
@@ -2773,8 +2781,7 @@ async function initActivityGalleryPage() {
             (activity.images || []).forEach(src => {
                 if (!src) return;
                 activityGalleryAll.push({
-                    // od korijena, inače se na /en/ i /it/ ne učita; samo za prikaz - server pri uređivanju briše slike čija se putanja razlikuje
-                    src: src.replace(/^aktivnosti-slike\//, '/$&'),
+                    src: src,
                     title: activity.title || t('untitled'),
                     date: activity.date || '',
                     year: activity.year || new Date(parseDate(activity.date)).getFullYear(),
