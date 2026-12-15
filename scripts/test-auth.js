@@ -107,7 +107,7 @@ async function main() {
             const fd = new FormData();
             fd.append('thumbnail', new Blob([Buffer.from('nije jpeg')], { type: 'image/jpeg' }), 't.jpg');
             const res = await req('POST', '/api/downloads/999999999999/thumbnail', { body: fd });
-            check('javni thumbnail ne traži prijavu', res.status === 400, res.status);
+            check('javni thumbnail ne traži prijavu i stigne do provjere JPEG-a', res.status === 400 && res.json.message === 'JPEG required', res.json);
         }
         // Senzori imaju vlastitu provjeru
         {
