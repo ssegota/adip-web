@@ -102,13 +102,6 @@ async function main() {
             const res = await req('GET', p);
             check('javni GET ' + p, res.status === 200, res.status);
         }
-        // Javni upload sličice: bez prijave prolazi auth (400 jer nije JPEG), ne 401
-        {
-            const fd = new FormData();
-            fd.append('thumbnail', new Blob([Buffer.from('nije jpeg')], { type: 'image/jpeg' }), 't.jpg');
-            const res = await req('POST', '/api/downloads/999999999999/thumbnail', { body: fd });
-            check('javni thumbnail ne traži prijavu i stigne do provjere JPEG-a', res.status === 400 && res.json.message === 'JPEG required', res.json);
-        }
         // Senzori imaju vlastitu provjeru
         {
             const res = await req('POST', '/api/senzori/batch', { body: {} });
@@ -176,6 +169,13 @@ async function main() {
             }
             const res2 = await req(r.method, p, { cookie, body, headers: { Origin: BASE } });
             check('s prijavom prolazi: ' + r.method + ' ' + r.path, res2.status !== 401 && res2.status !== 403 && res2.status < 500, res2.status);
+        }
+        // Sličica PDF-a: s prijavom upload prolazi ograničenja i stigne do provjere JPEG-a
+        {
+            const fd = new FormData();
+            fd.append('thumbnail', new Blob([Buffer.from('nije jpeg')], { type: 'image/jpeg' }), 't.jpg');
+            res = await req('POST', '/api/downloads/999999999999/thumbnail', { cookie, body: fd });
+            check('sličica s prijavom stigne do provjere JPEG-a', res.status === 400 && res.json.message === 'JPEG required', res.json);
         }
         // Sec-Fetch-Site: cross-site -> 403 i s valjanim kolačićem
         res = await req('POST', '/api/aktivnosti/999999999999/delete', { cookie, headers: { 'Sec-Fetch-Site': 'cross-site' } });

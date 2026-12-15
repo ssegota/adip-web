@@ -955,8 +955,8 @@ app.delete('/api/downloads/:id', (req, res) => {
 });
 
 // Sličica PDF-a iscrtana u pregledniku (pdf.js, downloads.js). Hosting nema
-// pdftoppm, pa prvi posjetitelj koji iscrta prvu stranicu pošalje JPEG ovamo,
-// a svi ostali dalje dobivaju gotovu malu sliku umjesto skidanja PDF-a.
+// pdftoppm, pa preglednik prijavljenog urednika nakon uploada pošalje JPEG ovamo,
+// a posjetitelji dobivaju gotovu malu sliku umjesto skidanja PDF-a.
 // Prima se samo za postojeći PDF koji još nema sličicu, samo JPEG do 600 KB.
 const downloadThumbUpload = multer({
     storage: multer.memoryStorage(),
