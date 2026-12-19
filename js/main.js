@@ -2412,7 +2412,13 @@ function initLightbox() {
         const caption = content.querySelector('.lightbox__caption');
         const actions = document.createElement('div');
         actions.className = 'lightbox__actions';
-        actions.append(full, shareButton('lightbox__full', () => imageShareUrl(lightboxImages[currentImageIndex].src)));
+        // Isti gumb za drugu sliku (filter), vidljiv samo kad ga slika ima
+        const fullOver = full.cloneNode(true);
+        fullOver.id = 'lightbox-full-overlay';
+        fullOver.hidden = true;
+        fullOver.querySelector('.lightbox__full-label').textContent =
+            tr({ hr: 'Puna rezolucija (filter)', en: 'Full resolution (filter)', it: 'Risoluzione piena (filtro)' });
+        actions.append(full, fullOver, shareButton('lightbox__full', () => imageShareUrl(lightboxImages[currentImageIndex].src)));
         content.insertBefore(actions, caption || null);
     }
 
@@ -2533,6 +2539,9 @@ function updateLightboxImage() {
         const overSrc = img.overlay ? fix(img.overlay) : '';
         filterEl.hidden = !overSrc;
         overEl.hidden = !overSrc;
+        const fullOver = document.getElementById('lightbox-full-overlay');
+        if (fullOver) fullOver.hidden = !overSrc;
+        if (overSrc) updateLightboxFullLink(overSrc, 'lightbox-full-overlay');
         if (overSrc) {
             const display = displayUrl(overSrc);
             overEl.onerror = display === overSrc ? null : function () {
@@ -2582,10 +2591,10 @@ function formatFileSize(bytes) {
     return Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }
 
-function updateLightboxFullLink(src) {
-    const link = document.getElementById('lightbox-full');
+function updateLightboxFullLink(src, id = 'lightbox-full') {
+    const link = document.getElementById(id);
     if (!link) return;
-    const label = tr({ hr: 'Puna rezolucija', en: 'Full resolution', it: 'Risoluzione piena' });
+    const label = link.querySelector('.lightbox__full-label').textContent;
     const hint = tr({ hr: 'otvara original u novoj kartici', en: 'opens the original in a new tab', it: 'apre l\'originale in una nuova scheda' });
     link.href = src;
     const sizeEl = link.querySelector('.lightbox__full-size');

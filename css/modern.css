@@ -1303,6 +1303,10 @@ select {
     outline-offset: 2px;
 }
 
+.lightbox__full[hidden] {
+    display: none;
+}
+
 .lightbox__full-size {
     opacity: 0.75;
 }
