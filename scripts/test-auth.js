@@ -207,6 +207,10 @@ async function main() {
             check('upload s filterom -> dvije datoteke', entry && entry.overlay && entry.overlay !== entry.src
                 && files.every(f => fs.existsSync(f)), entry);
             check('naziv druge verzije spremljen', entry && entry.overlayLabel === 'Infracrveno', entry);
+            if (entry) {
+                const ru = await req('POST', '/api/galerija/update', { cookie, body: { src: entry.src, description: 'x', overlayLabel: ' Oznake ' } });
+                check('uređivanje mijenja naziv druge verzije', ru.json && ru.json.overlayLabel === 'Oznake', ru.json);
+            }
             if (entry) await req('POST', '/api/galerija/delete', { cookie, body: { src: entry.src } });
             check('brisanje uklanja i filter', files.length && files.every(f => !fs.existsSync(f)));
             const fd3 = new FormData();

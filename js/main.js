@@ -2777,6 +2777,11 @@ function editGalleryDescription(img, containerId) {
                     <label class="form-label" for="gallery-edit-${l}">${{ hr: 'Hrvatski', en: 'English', it: 'Italiano' }[l]}</label>
                     <textarea class="form-textarea gallery-edit__text" id="gallery-edit-${l}" data-lang="${l}" rows="3"></textarea>
                 </div>`).join('')}
+                <div class="form-group gallery-edit__label-group">
+                    <label class="form-label" for="gallery-edit-label">${escapeHtml(tr({ hr: 'Naziv druge verzije (uz slider)', en: 'Name of the second version, in Croatian (next to the slider)', it: 'Nome della seconda versione, in croato (accanto al cursore)' }))}</label>
+                    <input type="text" class="form-input" id="gallery-edit-label" list="gallery-edit-labels" maxlength="40" placeholder="${escapeHtml(tr({ hr: 'Druga verzija', en: 'Second version', it: 'Seconda versione' }))}">
+                    <datalist id="gallery-edit-labels">${['Infracrveno', 'Oznake', 'H-alfa', 'Vidljivo svjetlo', 'Puni spektar', 'Druga obrada'].map(v => `<option value="${v}">`).join('')}</datalist>
+                </div>
                 <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
                     <button type="button" class="btn btn--secondary" data-close>${escapeHtml(t('cancel'))}</button>
                     <button type="button" class="btn btn--primary gallery-edit__save">${escapeHtml(t('save'))}</button>
@@ -2805,6 +2810,11 @@ function editGalleryDescription(img, containerId) {
 
     setThumbSrc(preview, img.src.startsWith('/') ? img.src : '/' + img.src);
     fields.forEach(f => { f.value = current[f.dataset.lang] || ''; });
+    // Naziv druge verzije samo za slike koje je imaju
+    const labelInput = overlay.querySelector('#gallery-edit-label');
+    overlay.querySelector('.gallery-edit__label-group').hidden = !img.overlay;
+    const lbl = img.overlayLabel;
+    labelInput.value = (lbl && typeof lbl === 'object' ? lbl.hr : lbl) || '';
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
     (fields.find(f => f.dataset.lang === getCurrentLang()) || fields[0]).focus();
@@ -2817,13 +2827,18 @@ function editGalleryDescription(img, containerId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     src: img.src,
-                    description: Object.fromEntries(fields.map(f => [f.dataset.lang, f.value]))
+                    description: Object.fromEntries(fields.map(f => [f.dataset.lang, f.value])),
+                    ...(img.overlay ? { overlayLabel: labelInput.value } : {})
                 })
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.success) {
                 // Isti objekt dijele prikaz i lightbox (i cache stranice astrofotografije)
                 img.description = data.description;
+                if (img.overlay) {
+                    if (data.overlayLabel) img.overlayLabel = data.overlayLabel;
+                    else delete img.overlayLabel;
+                }
                 renderGallery((window.galleryImages || []).slice().reverse(), containerId,
                     document.getElementById(containerId).dataset.category);
                 overlay.close();

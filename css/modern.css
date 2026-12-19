@@ -1198,7 +1198,7 @@ select {
 
 /* mjesto za slider ispod slike */
 .lightbox__stage:has(+ .lightbox__filter:not([hidden])) .lightbox__image {
-    max-height: 72vh;
+    max-height: 66vh;
 }
 
 .lightbox__overlay {

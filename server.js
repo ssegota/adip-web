@@ -702,6 +702,7 @@ app.post('/api/galerija/update', (req, res) => {
         }
 
         let updated = null;
+        let updatedLabel = '';
         const updateList = list => {
             if (!Array.isArray(list)) return;
             list.forEach(img => {
@@ -713,6 +714,16 @@ app.post('/api/galerija/update', (req, res) => {
                 // Bez prijevoda ostaje običan tekst, kao kod uploada
                 img.description = (merged.en || merged.it) ? merged : merged.hr;
                 updated = img.description;
+                // Naziv druge verzije (uz slider); prazan naziv vraća zadani »Druga verzija«
+                if (img.overlay && req.body && typeof req.body.overlayLabel === 'string') {
+                    const label = req.body.overlayLabel.trim().slice(0, 40);
+                    const cur = img.overlayLabel;
+                    // Nepromijenjen hrvatski naziv zadržava postojeće prijevode ({hr, en, it})
+                    if (cur && typeof cur === 'object' && cur.hr === label) { /* ostaje */ }
+                    else if (label) img.overlayLabel = label;
+                    else delete img.overlayLabel;
+                }
+                updatedLabel = img.overlayLabel || '';
             });
         };
 
@@ -727,7 +738,7 @@ app.post('/api/galerija/update', (req, res) => {
             if (err) {
                 return res.status(500).json({ success: false });
             }
-            res.json({ success: true, description: updated });
+            res.json({ success: true, description: updated, overlayLabel: updatedLabel });
         });
     });
 });
