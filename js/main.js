@@ -2416,8 +2416,6 @@ function initLightbox() {
         const fullOver = full.cloneNode(true);
         fullOver.id = 'lightbox-full-overlay';
         fullOver.hidden = true;
-        fullOver.querySelector('.lightbox__full-label').textContent =
-            tr({ hr: 'Puna rezolucija (filter)', en: 'Full resolution (filter)', it: 'Risoluzione piena (filtro)' });
         actions.append(full, fullOver, shareButton('lightbox__full', () => imageShareUrl(lightboxImages[currentImageIndex].src)));
         content.insertBefore(actions, caption || null);
     }
@@ -2441,9 +2439,8 @@ function initLightbox() {
         controls.id = 'lightbox-filter';
         controls.innerHTML = '<label><input type="checkbox" id="lightbox-filter-on" checked> <span></span></label>'
             + '<input type="range" id="lightbox-filter-pos" min="0" max="100" value="50">';
-        controls.querySelector('span').textContent = tr({ hr: 'Filter', en: 'Filter', it: 'Filtro' });
         controls.querySelector('input[type=range]').setAttribute('aria-label',
-            tr({ hr: 'Pomak filtera', en: 'Filter position', it: 'Posizione del filtro' }));
+            tr({ hr: 'Granica usporedbe', en: 'Comparison divider', it: 'Linea di confronto' }));
         stage.after(controls);
         controls.addEventListener('input', applyLightboxOverlay);
     }
@@ -2541,7 +2538,13 @@ function updateLightboxImage() {
         overEl.hidden = !overSrc;
         const fullOver = document.getElementById('lightbox-full-overlay');
         if (fullOver) fullOver.hidden = !overSrc;
-        if (overSrc) updateLightboxFullLink(overSrc, 'lightbox-full-overlay');
+        if (overSrc) {
+            const name = overlayLabel(img);
+            filterEl.querySelector('span').textContent = name;
+            fullOver.querySelector('.lightbox__full-label').textContent =
+                tr({ hr: 'Puna rezolucija', en: 'Full resolution', it: 'Risoluzione piena' }) + ' – ' + name;
+            updateLightboxFullLink(overSrc, 'lightbox-full-overlay');
+        }
         if (overSrc) {
             const display = displayUrl(overSrc);
             overEl.onerror = display === overSrc ? null : function () {
@@ -2564,7 +2567,26 @@ function updateLightboxImage() {
     }
 }
 
-// Lijevo od slidera vidi se filter, desno glavna slika
+// Naziv druge verzije (overlayLabel) upisuje se na hrvatskom; česti nazivi se prevode, ostali ostaju kako su upisani
+const OVERLAY_LABELS = {
+    'infracrveno': { en: 'Infrared', it: 'Infrarosso' },
+    'oznake': { en: 'Annotations', it: 'Annotazioni' },
+    'h-alfa': { en: 'H-alpha', it: 'H-alfa' },
+    'vidljivo svjetlo': { en: 'Visible light', it: 'Luce visibile' },
+    'puni spektar': { en: 'Full spectrum', it: 'Spettro completo' },
+    'druga obrada': { en: 'Alternative processing', it: 'Elaborazione alternativa' }
+};
+
+function overlayLabel(img) {
+    const raw = img && img.overlayLabel;
+    if (raw && typeof raw === 'object') return getLocalizedDescription(raw);
+    const hr = String(raw || '').trim();
+    if (!hr) return tr({ hr: 'Druga verzija', en: 'Second version', it: 'Seconda versione' });
+    const known = OVERLAY_LABELS[hr.toLowerCase()];
+    return known ? tr({ hr, en: known.en, it: known.it }) : hr;
+}
+
+// Lijevo od slidera vidi se druga verzija, desno glavna slika
 function applyLightboxOverlay() {
     const overEl = document.getElementById('lightbox-overlay');
     const filterEl = document.getElementById('lightbox-filter');
@@ -2673,7 +2695,7 @@ function renderGallery(images, containerId, category) {
         <div class="gallery-item" data-index="${index}" style="position: relative;">
             ${deleteBtn}
             ${thumbImgHtml(imgSrc, desc)}
-            ${img.overlay ? `<span class="gallery-item__badge">${escapeHtml(tr({ hr: 'Filter', en: 'Filter', it: 'Filtro' }))}</span>` : ''}
+            ${img.overlay ? `<span class="gallery-item__badge">⇄ ${escapeHtml(tr({ hr: 'Usporedi', en: 'Compare', it: 'Confronta' }))}</span>` : ''}
         </div>
     `}).join('');
 

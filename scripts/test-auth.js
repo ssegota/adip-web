@@ -199,12 +199,14 @@ async function main() {
             fdo.append('category', 'ostalo');
             fdo.append('image', new Blob([png], { type: 'image/png' }), 'test-filter.png');
             fdo.append('overlay', new Blob([png], { type: 'image/png' }), 'test-filter.png');
+            fdo.append('overlayLabel', 'Infracrveno');
             const ro = await req('POST', '/api/galerija/upload', { cookie, body: fdo });
             const entry = ro.json && JSON.parse(fs.readFileSync(path.join(ROOT, 'data/galerija.json'), 'utf8'))
                 .ostalo.find(i => i.src === ro.json.path);
             const files = entry ? [entry.src, entry.overlay].map(p => path.join(ROOT, p)) : [];
             check('upload s filterom -> dvije datoteke', entry && entry.overlay && entry.overlay !== entry.src
                 && files.every(f => fs.existsSync(f)), entry);
+            check('naziv druge verzije spremljen', entry && entry.overlayLabel === 'Infracrveno', entry);
             if (entry) await req('POST', '/api/galerija/delete', { cookie, body: { src: entry.src } });
             check('brisanje uklanja i filter', files.length && files.every(f => !fs.existsSync(f)));
             const fd3 = new FormData();

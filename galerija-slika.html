@@ -105,11 +105,16 @@
             <input type="file" name="image" class="form-input" id="image-input" accept="image/*" required>
           </div>
           <div class="form-group">
-            <label><input type="checkbox" id="overlay-toggle"> Dodaj drugu sliku kao filter (u pregledu se pomiče sliderom)</label>
+            <label><input type="checkbox" id="overlay-toggle"> Dodaj drugu verziju slike za usporedbu (npr. infracrveno ili s oznakama)</label>
           </div>
           <div class="form-group hidden" id="overlay-group">
-            <label class="form-label" for="overlay-input">Slika s filterom ili oznakama (isti kadar i omjer stranica)</label>
+            <label class="form-label" for="overlay-input">Druga verzija slike (isti kadar i omjer stranica)</label>
             <input type="file" name="overlay" class="form-input" id="overlay-input" accept="image/*">
+            <label class="form-label" for="overlay-label" style="margin-top: 0.75rem;">Naziv druge verzije (prikazuje se uz slider)</label>
+            <input type="text" name="overlayLabel" class="form-input" id="overlay-label" list="overlay-labels" maxlength="40" placeholder="Npr. Infracrveno">
+            <datalist id="overlay-labels">
+              <option value="Infracrveno"><option value="Oznake"><option value="H-alfa"><option value="Vidljivo svjetlo"><option value="Puni spektar"><option value="Druga obrada">
+            </datalist>
           </div>
           <button type="submit" class="btn btn--primary">Upload</button>
         </form>
@@ -231,7 +236,7 @@
       const smaller = await downscaleForUpload(formData.get('image'));
       if (smaller && smaller !== formData.get('image')) formData.set('image', smaller, smaller.name);
       const overlay = formData.get('overlay');
-      if (!document.getElementById('overlay-toggle').checked || !overlay || !overlay.size) formData.delete('overlay');
+      if (!document.getElementById('overlay-toggle').checked || !overlay || !overlay.size) { formData.delete('overlay'); formData.delete('overlayLabel'); }
       else {
         const smallerOverlay = await downscaleForUpload(overlay);
         if (smallerOverlay !== overlay) formData.set('overlay', smallerOverlay, smallerOverlay.name);

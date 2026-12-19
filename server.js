@@ -502,7 +502,11 @@ app.post('/api/galerija/upload', galleryUpload.fields([
         }
 
         const newImage = { src: imagePath, description: description };
-        if (overlayFile) newImage.overlay = imagePath.replace(/[^/]+$/, overlayFile.filename);
+        if (overlayFile) {
+            newImage.overlay = imagePath.replace(/[^/]+$/, overlayFile.filename);
+            const label = String(req.body.overlayLabel || '').trim().slice(0, 40);
+            if (label) newImage.overlayLabel = label;
+        }
 
         if (topLevelCategories.includes(category)) {
             if (!gallery[category]) {
