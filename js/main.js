@@ -2416,6 +2416,32 @@ function initLightbox() {
         content.insertBefore(actions, caption || null);
     }
 
+    // Druga slika (filter ili oznake) preko glavne: slider pomiče granicu, kvačica je uključuje
+    const mainImg = lightbox.querySelector('.lightbox__image');
+    if (mainImg && !lightbox.querySelector('.lightbox__stage')) {
+        const stage = document.createElement('div');
+        stage.className = 'lightbox__stage';
+        mainImg.replaceWith(stage);
+        const over = document.createElement('img');
+        over.className = 'lightbox__overlay';
+        over.id = 'lightbox-overlay';
+        over.alt = '';
+        const divider = document.createElement('div');
+        divider.className = 'lightbox__divider';
+        stage.append(mainImg, over, divider);
+
+        const controls = document.createElement('div');
+        controls.className = 'lightbox__filter';
+        controls.id = 'lightbox-filter';
+        controls.innerHTML = '<label><input type="checkbox" id="lightbox-filter-on" checked> <span></span></label>'
+            + '<input type="range" id="lightbox-filter-pos" min="0" max="100" value="50">';
+        controls.querySelector('span').textContent = tr({ hr: 'Filter', en: 'Filter', it: 'Filtro' });
+        controls.querySelector('input[type=range]').setAttribute('aria-label',
+            tr({ hr: 'Pomak filtera', en: 'Filter position', it: 'Posizione del filtro' }));
+        stage.after(controls);
+        controls.addEventListener('input', applyLightboxOverlay);
+    }
+
     if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
     if (prevBtn) prevBtn.addEventListener('click', () => navigateLightbox(-1));
     if (nextBtn) nextBtn.addEventListener('click', () => navigateLightbox(1));
@@ -2427,6 +2453,7 @@ function initLightbox() {
     document.addEventListener('keydown', (e) => {
         if (!lightbox.classList.contains('active')) return;
         if (e.key === 'Escape') closeLightbox();
+        if (e.target.matches && e.target.matches('input')) return; // strelice pomiču slider filtera
         if (e.key === 'ArrowLeft') navigateLightbox(-1);
         if (e.key === 'ArrowRight') navigateLightbox(1);
     });
@@ -2481,9 +2508,8 @@ function updateLightboxImage() {
     if (!img) return;
 
     const desc = getLocalizedDescription(img.description);
-    const src = lightboxRawPaths
-        ? rootSrc(img.src)
-        : (img.src.startsWith('/') ? img.src : '/' + img.src);
+    const fix = p => lightboxRawPaths ? rootSrc(p) : (p.startsWith('/') ? p : '/' + p);
+    const src = fix(img.src);
 
     const imgEl = document.getElementById('lightbox-image');
     const capEl = document.getElementById('lightbox-caption');
@@ -2501,12 +2527,47 @@ function updateLightboxImage() {
         imgEl.alt = desc || '';
     }
     updateLightboxFullLink(src);
+    const overEl = document.getElementById('lightbox-overlay');
+    const filterEl = document.getElementById('lightbox-filter');
+    if (overEl && filterEl) {
+        const overSrc = img.overlay ? fix(img.overlay) : '';
+        filterEl.hidden = !overSrc;
+        overEl.hidden = !overSrc;
+        if (overSrc) {
+            const display = displayUrl(overSrc);
+            overEl.onerror = display === overSrc ? null : function () {
+                if (overEl.getAttribute('src') !== display) return;
+                overEl.onerror = null;
+                overEl.src = overSrc;
+            };
+            overEl.src = display;
+            document.getElementById('lightbox-filter-pos').value = 50;
+        } else {
+            overEl.removeAttribute('src');
+        }
+        applyLightboxOverlay();
+    }
     if (capEl) capEl.textContent = desc || '';
     if (counterEl) {
         counterEl.textContent = lightboxImages.length > 1
             ? `${currentImageIndex + 1} / ${lightboxImages.length}`
             : '';
     }
+}
+
+// Lijevo od slidera vidi se filter, desno glavna slika
+function applyLightboxOverlay() {
+    const overEl = document.getElementById('lightbox-overlay');
+    const filterEl = document.getElementById('lightbox-filter');
+    if (!overEl || !filterEl) return;
+    const pos = Number(document.getElementById('lightbox-filter-pos').value);
+    const on = !filterEl.hidden && document.getElementById('lightbox-filter-on').checked;
+    overEl.style.clipPath = `inset(0 ${100 - pos}% 0 0)`;
+    overEl.style.visibility = on ? '' : 'hidden';
+    const divider = overEl.parentElement.querySelector('.lightbox__divider');
+    divider.style.left = pos + '%';
+    divider.style.display = on ? '' : 'none';
+    document.getElementById('lightbox-filter-pos').disabled = !on;
 }
 
 // Veličine originala (HEAD zahtjev, jednom po slici) za natpis na gumbu
@@ -2603,6 +2664,7 @@ function renderGallery(images, containerId, category) {
         <div class="gallery-item" data-index="${index}" style="position: relative;">
             ${deleteBtn}
             ${thumbImgHtml(imgSrc, desc)}
+            ${img.overlay ? `<span class="gallery-item__badge">${escapeHtml(tr({ hr: 'Filter', en: 'Filter', it: 'Filtro' }))}</span>` : ''}
         </div>
     `}).join('');
 

@@ -104,6 +104,13 @@
             <label class="form-label">Select Image</label>
             <input type="file" name="image" class="form-input" id="image-input" accept="image/*" required>
           </div>
+          <div class="form-group">
+            <label><input type="checkbox" id="overlay-toggle"> Add a second image as a filter (moved with a slider in the viewer)</label>
+          </div>
+          <div class="form-group hidden" id="overlay-group">
+            <label class="form-label" for="overlay-input">Filter or annotated image (same framing and aspect ratio)</label>
+            <input type="file" name="overlay" class="form-input" id="overlay-input" accept="image/*">
+          </div>
           <button type="submit" class="btn btn--primary">Upload</button>
         </form>
         <div id="upload-message" style="margin-top: 1rem;"></div>
@@ -208,12 +215,26 @@
       } catch (err) { /* ostaje zadani tekst */ }
     })();
 
+    // Druga slika (filter) - polje se prikazuje i postaje obavezno tek kad je kvačica označena
+    function showOverlayInput() {
+      const on = document.getElementById('overlay-toggle').checked;
+      document.getElementById('overlay-group').classList.toggle('hidden', !on);
+      document.getElementById('overlay-input').required = on;
+    }
+    document.getElementById('overlay-toggle')?.addEventListener('change', showOverlayInput);
+
     // Upload form for admin
     document.getElementById('upload-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const formData = new FormData(e.target);
       const smaller = await downscaleForUpload(formData.get('image'));
       if (smaller && smaller !== formData.get('image')) formData.set('image', smaller, smaller.name);
+      const overlay = formData.get('overlay');
+      if (!document.getElementById('overlay-toggle').checked || !overlay || !overlay.size) formData.delete('overlay');
+      else {
+        const smallerOverlay = await downscaleForUpload(overlay);
+        if (smallerOverlay !== overlay) formData.set('overlay', smallerOverlay, smallerOverlay.name);
+      }
       const thumb = await makeThumb(formData.get('image'));
       if (thumb) formData.append('thumb', thumb, 'thumb.jpg');
       const msg = document.getElementById('upload-message');
@@ -229,6 +250,7 @@
           msg.textContent = 'Image successfully uploaded!';
           msg.style.color = '#00ff88';
           e.target.reset();
+          showOverlayInput();
         } else {
           msg.textContent = 'Error uploading: ' + (result.message || 'Unknown error');
           msg.style.color = '#ff4444';

@@ -193,6 +193,20 @@ async function main() {
             fd2.append('image', new Blob([Buffer.from('<svg/>')], { type: 'image/svg+xml' }), 'a.svg');
             const r3 = await req('POST', '/api/galerija/upload', { cookie, body: fd2 });
             check('SVG u galeriju -> 400', r3.status === 400, r3.status);
+            // Slika s filterom istog imena: filter se ne smije prepisati preko slike, brisanje uklanja oboje
+            const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+            const fdo = new FormData();
+            fdo.append('category', 'ostalo');
+            fdo.append('image', new Blob([png], { type: 'image/png' }), 'test-filter.png');
+            fdo.append('overlay', new Blob([png], { type: 'image/png' }), 'test-filter.png');
+            const ro = await req('POST', '/api/galerija/upload', { cookie, body: fdo });
+            const entry = ro.json && JSON.parse(fs.readFileSync(path.join(ROOT, 'data/galerija.json'), 'utf8'))
+                .ostalo.find(i => i.src === ro.json.path);
+            const files = entry ? [entry.src, entry.overlay].map(p => path.join(ROOT, p)) : [];
+            check('upload s filterom -> dvije datoteke', entry && entry.overlay && entry.overlay !== entry.src
+                && files.every(f => fs.existsSync(f)), entry);
+            if (entry) await req('POST', '/api/galerija/delete', { cookie, body: { src: entry.src } });
+            check('brisanje uklanja i filter', files.length && files.every(f => !fs.existsSync(f)));
             const fd3 = new FormData();
             fd3.append('file', new Blob([Buffer.from('<script>alert(1)</script>')], { type: 'text/html' }), 'x.html');
             const r4 = await req('POST', '/api/downloads/upload', { cookie, body: fd3 });

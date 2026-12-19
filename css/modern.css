@@ -1185,6 +1185,85 @@ select {
     font-size: 0.8rem;
 }
 
+/* Druga slika (filter/oznake) preko glavne, granica se pomiče sliderom */
+.lightbox__stage {
+    position: relative;
+    max-width: 100%;
+    line-height: 0;
+}
+
+.lightbox__stage .lightbox__image {
+    display: block;
+}
+
+/* mjesto za slider ispod slike */
+.lightbox__stage:has(+ .lightbox__filter:not([hidden])) .lightbox__image {
+    max-height: 72vh;
+}
+
+.lightbox__overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-md);
+    pointer-events: none;
+}
+
+.lightbox__overlay[hidden] + .lightbox__divider {
+    display: none;
+}
+
+.lightbox__divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--accent-primary);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+
+.lightbox__filter {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: min(420px, 90vw);
+    margin-top: 0.75rem;
+    color: white;
+    font-size: 0.85rem;
+}
+
+.lightbox__filter[hidden] {
+    display: none;
+}
+
+.lightbox__filter label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.lightbox__filter input[type=range] {
+    flex: 1;
+    accent-color: var(--accent-primary);
+}
+
+.gallery-item__badge {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 1px 8px;
+    border-radius: var(--radius-xl);
+    background: rgba(0, 0, 0, 0.65);
+    color: var(--accent-primary);
+    font-size: 0.75rem;
+    pointer-events: none;
+}
+
 /* Gumbi »Puna rezolucija« (original u novoj kartici) i »Podijeli« */
 .lightbox__actions {
     display: flex;

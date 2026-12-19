@@ -459,7 +459,8 @@ const galleryStorage = multer.diskStorage({
         cb(null, dir);
     },
     filename: function (req, file, cb) {
-        cb(null, Date.now() + '-' + safeName(file.originalname));
+        // Filter smije imati isto ime kao glavna slika - ne smije je prepisati
+        cb(null, Date.now() + '-' + (file.fieldname === 'overlay' ? 'filter-' : '') + safeName(file.originalname));
     }
 });
 
@@ -467,15 +468,20 @@ const galleryUpload = multer({ storage: galleryStorage, fileFilter: imageFilter,
 
 app.post('/api/galerija/upload', galleryUpload.fields([
     { name: 'image', maxCount: 1 },
-    { name: 'thumb', maxCount: 1 }
+    { name: 'thumb', maxCount: 1 },
+    { name: 'overlay', maxCount: 1 }
 ]), (req, res) => {
     req.file = req.files && req.files.image && req.files.image[0];
     const thumbFile = req.files && req.files.thumb && req.files.thumb[0];
+    // Neobavezna druga slika (filter/oznake) koja se u lightboxu preklapa preko glavne
+    const overlayFile = req.files && req.files.overlay && req.files.overlay[0];
     if (!req.file) {
         storeThumb(null, thumbFile);
+        if (overlayFile) fs.unlink(overlayFile.path, () => {});
         return res.status(400).json({ success: false, message: 'No file uploaded' });
     }
     storeThumb(req.file, thumbFile);
+    if (overlayFile) storeThumb(overlayFile, null);
 
     const category = req.body.category || 'povijest';
     const description = req.body.description || '';
@@ -496,6 +502,7 @@ app.post('/api/galerija/upload', galleryUpload.fields([
         }
 
         const newImage = { src: imagePath, description: description };
+        if (overlayFile) newImage.overlay = imagePath.replace(/[^/]+$/, overlayFile.filename);
 
         if (topLevelCategories.includes(category)) {
             if (!gallery[category]) {
@@ -746,9 +753,14 @@ app.post('/api/galerija/delete', (req, res) => {
         }
 
         let removed = 0;
+        const overlays = [];
         const filterList = list => {
             if (!Array.isArray(list)) return list;
-            const kept = list.filter(img => normalize(img.src) !== target);
+            const kept = list.filter(img => {
+                if (normalize(img.src) !== target) return true;
+                if (img.overlay) overlays.push(img.overlay);
+                return false;
+            });
             removed += list.length - kept.length;
             return kept;
         };
@@ -767,6 +779,7 @@ app.post('/api/galerija/delete', (req, res) => {
                 return res.status(500).json({ success: false });
             }
             deleteImageFile(target, path.join(__dirname, 'galerija'));
+            overlays.forEach(o => deleteImageFile(o, path.join(__dirname, 'galerija')));
             res.json({ success: true });
         });
     });
