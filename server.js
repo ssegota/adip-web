@@ -16,7 +16,7 @@ app.disable('x-powered-by');
 
 // Statika poslužuje cijeli direktorij, pa se ovdje blokira sve što nije za javnost:
 // tajne prijave (data/.auth), kôd servera, node_modules, skripte i datoteke s točkom.
-const PRIVATE_PATH = /^\/(?:node_modules|lib|deploy|scripts|tmp|senzori\/server|tecaj\/server)(?:\/|$)|^\/(?:server\.js|package(?:-lock)?\.json|fix-broken-images\.js|check_images\.py)$/i;
+const PRIVATE_PATH = /^\/(?:node_modules|lib|deploy|scripts|tmp|senzori\/server|tecaj\/server)(?:\/|$)|^\/(?:server\.js|package(?:-lock)?\.json|fix-broken-images\.js|check_images\.py|README\.md|missing_images_unique\.txt)$/i;
 app.use((req, res, next) => {
     let p;
     try { p = decodeURIComponent(req.path); } catch (e) { return res.status(400).end(); }
@@ -1035,6 +1035,16 @@ app.post('/api/downloads/:id/thumbnail', (req, res) => {
 // Start Server
 require('./tecaj/server/tecaj-api')(app);
 require('./senzori/server/senzori-api')(app);
+
+// Nepostojeća adresa: stranica 404 u stilu weba (na jeziku iz putanje), API dobiva JSON
+app.use((req, res) => {
+    res.status(404);
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || !req.accepts('html')) {
+        return res.json({ success: false, message: 'Not found' });
+    }
+    const lang = (req.path.match(/^\/(en|it)\//) || [])[1];
+    res.sendFile(lang ? lang + '/404.html' : '404.html', { root: __dirname });
+});
 
 // Greške uploada (multer limiti, filtri) -> 400 JSON umjesto HTML stranice s greškom
 app.use((err, req, res, next) => {

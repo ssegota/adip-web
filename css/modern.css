@@ -1674,3 +1674,14 @@ select {
 @media (prefers-reduced-motion: reduce) {
     .gal-card, .gal-card img, .gal-card h3::after { transition: none; }
 }
+
+/* Uski mobiteli: naziv u zaglavlju u jednom retku, MPC oznaka se ne lomi */
+.nowrap { white-space: nowrap; }
+@media (max-width: 480px) {
+    .header { padding: 0.5rem 0.75rem; gap: 0.5rem; }
+    .header__logo { gap: 0.5rem; min-width: 0; }
+    .header__logo img { height: 34px; width: 34px; }
+    .header__title { font-size: 1rem; white-space: nowrap; }
+    .header__subtitle { font-size: 0.65rem; white-space: nowrap; }
+    .lang-current { padding: 0.4rem 0.6rem; }
+}
