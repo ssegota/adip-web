@@ -139,9 +139,9 @@ function dlDatum(file) {
  *  pdf.js - sličica prve stranice
  * ===================================================================== */
 
-const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';   // 4.x je neke gradijente crtao roza (hotpink)
 const DL_THUMB_W = 480;            // px širine iscrtane stranice (≈2x kartica)
-const DL_CACHE_PREFIX = 'adip-dl-thumb-v1:';
+const DL_CACHE_PREFIX = 'adip-dl-thumb-v2:';   // v2: sličice iz pdf.js 6 (stare roza ostaju zanemarene)
 let pdfjsPromise = null;
 
 function ucitajPdfJs() {
@@ -167,7 +167,8 @@ async function iscrtajPdfSlicicu(url) {
         isEvalSupported: false,
         cMapUrl: PDFJS_BASE + 'cmaps/',
         cMapPacked: true,
-        standardFontDataUrl: PDFJS_BASE + 'standard_fonts/'
+        standardFontDataUrl: PDFJS_BASE + 'standard_fonts/',
+        wasmUrl: PDFJS_BASE + 'wasm/'
     });
     try {
         const doc = await task.promise;
@@ -646,7 +647,8 @@ function otvoriPdfCitac(container, file, url) {
             isEvalSupported: false,
             cMapUrl: PDFJS_BASE + 'cmaps/',
             cMapPacked: true,
-            standardFontDataUrl: PDFJS_BASE + 'standard_fonts/'
+            standardFontDataUrl: PDFJS_BASE + 'standard_fonts/',
+            wasmUrl: PDFJS_BASE + 'wasm/'
         });
         const citac = pdfCitac = { task, observer: null };
         return task.promise.then(async doc => {
