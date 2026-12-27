@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Papers - Astronomical Society "Istra" Pula</title>
     <link rel="icon" href="../sites/all/themes/black_hole/logo.png" type="image/png">
-    <link rel="stylesheet" href="../css/modern.css?v=20261220">
+    <link rel="stylesheet" href="../css/modern.css?v=20261227">
+    <link rel="stylesheet" href="../css/downloads.css?v=20261208">
+    <link rel="stylesheet" href="../css/radovi.css?v=20261227">
     <style>
         /* Specific styles for upload form */
         .admin-panel {
@@ -110,7 +112,7 @@
         </div>
     </header>
 
-    <div class="content" style="padding-top: 100px;">
+    <div class="content rad-stranica">
         <section class="section">
             <div class="container">
                 <div class="section__header">
@@ -162,107 +164,46 @@
                         <button type="submit" class="btn btn--primary">Add paper</button>
                         <p id="radovi-message" style="margin-top: 0.5rem; font-weight: bold;"></p>
                     </form>
+
+                    <div class="rad-admin-osobe">
+                        <h3>People in the filter</h3>
+                        <p class="rad-poruka">Add society members only. Enter the name as it appears in the papers, e.g. “I. Ivić”. Papers are not changed.</p>
+                        <ul id="radovi-osobe-popis"></ul>
+                        <form id="radovi-osobe-form">
+                            <label for="radovi-osoba-ime">Member name</label>
+                            <div class="rad-admin-red">
+                                <input type="text" id="radovi-osoba-ime" class="form-input" maxlength="80" required
+                                    list="radovi-autori" autocomplete="off">
+                                <datalist id="radovi-autori"></datalist>
+                                <button type="submit" class="btn btn--primary">Add person</button>
+                            </div>
+                            <p id="radovi-osobe-poruka" role="status"></p>
+                        </form>
+                    </div>
                 </div>
 
-                <!-- Main Layout with Sidebar -->
-                <style>
-                    .radovi-layout {
-                        display: grid;
-                        grid-template-columns: 250px 1fr;
-                        gap: 2rem;
-                        align-items: start;
-                    }
+                <div class="dl-search" role="search">
+                    <svg class="ikona" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="radovi-search" class="dl-search-input" placeholder="Search by title, author or year…"
+                        aria-label="Search papers" autocomplete="off" spellcheck="false">
+                </div>
 
-                    @media (max-width: 768px) {
-                        .radovi-layout {
-                            grid-template-columns: 1fr;
-                        }
-                    }
+                <div class="rad-godine" id="radovi-godine" role="group" aria-label="Papers per year"></div>
 
-                    .radovi-sidebar {
-                        background: rgba(0, 0, 0, 0.2);
-                        padding: 1.5rem;
-                        border-radius: var(--radius-md);
-                        border: 1px solid var(--border-glass);
-                    }
+                <div class="rad-filteri">
+                    <div class="rad-osobe" id="radovi-osobe" role="group" aria-label="Society members"></div>
+                    <select id="filter-year" class="rad-godina-izbor" aria-label="Year">
+                        <option value="">All years</option>
+                    </select>
+                </div>
 
-                    .filter-group {
-                        margin-bottom: 1.5rem;
-                    }
+                <div class="rad-stanje">
+                    <p id="radovi-count" aria-live="polite"></p>
+                    <button type="button" id="reset-filters" class="btn btn--secondary btn--sm" hidden>Reset filters</button>
+                </div>
 
-                    .filter-group label {
-                        display: block;
-                        margin-bottom: 0.5rem;
-                        font-weight: bold;
-                        color: var(--text-primary);
-                    }
-
-                    .filter-group select {
-                        width: 100%;
-                        padding: 0.5rem;
-                        background: rgba(0, 0, 0, 0.3);
-                        border: 1px solid var(--border-glass);
-                        color: var(--text-primary);
-                        border-radius: var(--radius-sm);
-                    }
-
-                    .checkbox-group div {
-                        margin-bottom: 0.5rem;
-                    }
-
-                    .checkbox-group input {
-                        margin-right: 0.5rem;
-                    }
-                </style>
-
-                <div class="radovi-layout">
-                    <!-- Sidebar -->
-                    <aside class="radovi-sidebar">
-                        <h3
-                            style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.5rem;">
-                            Filters</h3>
-
-                        <!-- Year Filter -->
-                        <div class="filter-group">
-                            <label for="filter-year">Year</label>
-                            <select id="filter-year">
-                                <option value="">All years</option>
-                                <!-- Populated by JS -->
-                            </select>
-                        </div>
-
-                        <!-- Author Filter -->
-                        <div class="filter-group">
-                            <label>Authors</label>
-                            <div class="checkbox-group">
-                                <div><input type="checkbox" class="filter-author" value="D. Šegon"> D. Šegon</div>
-                                <div><input type="checkbox" class="filter-author" value="M. Šegon"> M. Šegon</div>
-                                <div><input type="checkbox" class="filter-author" value="J. Palisa"> J. Palisa</div>
-                                <div><input type="checkbox" class="filter-author" value="A. Perkov"> A. Perkov</div>
-                                <div><input type="checkbox" class="filter-author" value="I. Vrsaljko"> I. Vrsaljko</div>
-                                <div><input type="checkbox" class="filter-author" value="S. Baressi Šegota"> S. Baressi Šegota</div>
-                            </div>
-                        </div>
-
-                        <button id="reset-filters" class="btn btn--secondary"
-                            style="width: 100%; font-size: 0.9rem;">Reset filters</button>
-                    </aside>
-
-                    <!-- Main Content -->
-                    <div class="radovi-content">
-                        <!-- Search Bar -->
-                        <div class="search-container" style="margin-bottom: 1.5rem;">
-                            <input type="text" id="radovi-search" class="form-input"
-                                placeholder="Search papers by title, author or year..."
-                                style="width: 100%; padding: 1rem; font-size: 1rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: var(--radius-md); color: var(--text-primary);">
-                        </div>
-
-                        <!-- List -->
-                        <div class="grid grid--2" id="radovi-list">
-                            <!-- Loaded via JS -->
-                            <p style="color: var(--text-secondary);">Loading papers...</p>
-                        </div>
-                    </div>
+                <div id="radovi-list">
+                    <p class="rad-poruka">Loading papers…</p>
                 </div>
 
             </div>
@@ -303,7 +244,8 @@
     </div>
   </div>
 
-    <script src="../js/main.js?v=20261122c"></script>
+    <script src="../js/main.js?v=20261227"></script>
+    <script src="../js/radovi.js?v=20261227"></script>
     <script>
         // Toggle inputs based on type
         const typeSelect = document.getElementById('upload-type-select');

@@ -1,0 +1,108 @@
+/* Radovi: vremenska crta, filtri i popis po godinama. Polje pretrage je iz downloads.css. */
+.rad-stranica { padding-top: 40px; }
+.rad-stranica .container { max-width: 1070px; margin-inline: auto; }
+.rad-stranica [hidden] { display: none; }
+.rad-poruka { color: var(--text-secondary); max-width: 65ch; }
+
+/* --- Vremenska crta: stupac = svi radovi te godine, cyan = oni koji odgovaraju filtru --- */
+.rad-godine { display: flex; gap: 1.75rem; margin: 1.75rem 0 1.5rem; }
+.rad-razdoblje { flex: 1 1 0; min-width: 4.6rem; } /* mjesta za dvije oznake godina */
+.rad-stupci { display: flex; height: 120px; border-bottom: 1px solid rgba(255, 255, 255, 0.25); }
+.rad-stupac {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 1.5px;
+    background: none;
+    border: 0;
+    border-radius: 4px 4px 0 0;
+    cursor: pointer;
+}
+.rad-stupac > span {
+    flex: 1;
+    max-width: 30px;
+    margin-inline: auto;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 3px 3px 0 0;
+    overflow: hidden;
+}
+.rad-stupac i { width: 100%; background: var(--accent-primary); transition: height var(--transition-smooth); }
+.rad-stupac--izvan i { opacity: 0.35; }
+.rad-stupac:hover { background: rgba(255, 255, 255, 0.08); }
+.rad-raspon {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+.rad-raspon span:only-child { margin-inline: auto; }
+
+/* --- Filtri --- */
+.rad-filteri { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.rad-osobe { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rad-osoba, .rad-godina-izbor {
+    min-height: 40px;
+    padding: 0.4rem 0.9rem;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    background: rgba(12, 12, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+.rad-godina-izbor option { background: var(--bg-secondary); }
+.rad-osoba span { margin-left: 0.3rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.rad-osoba:hover { border-color: var(--accent-primary); }
+.rad-osoba[aria-pressed="true"] { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-text); }
+.rad-osoba[aria-pressed="true"] span { color: inherit; }
+.rad-stanje { display: flex; align-items: center; gap: 1rem; min-height: 38px; margin: 1.25rem 0 0.75rem; color: var(--text-secondary); font-size: 0.9rem; }
+
+.rad-stranica :is(.rad-stupac, .rad-osoba, .rad-godina-izbor, .rad-jos, .rad-naslov):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+/* --- Popis --- */
+#radovi-list { background: rgba(10, 10, 15, 0.72); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 0 1.75rem; }
+#radovi-list > .rad-poruka { padding: 1.5rem 0; margin: 0; }
+.rad-godina { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); padding: 1.5rem 0; }
+.rad-godina + .rad-godina { border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.rad-godina h2 { position: sticky; top: 84px; align-self: start; margin: 0; padding-top: 0.45rem; font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.rad-godina ul { list-style: none; margin: 0; padding: 0; }
+.rad { display: flex; align-items: flex-start; gap: 1.25rem; padding: 0.6rem 0; }
+.rad > div { flex: 1; min-width: 0; }
+.rad-naslov { color: var(--text-primary); font-weight: 600; line-height: 1.4; text-wrap: pretty; overflow-wrap: anywhere; }
+.rad-naslov:hover { color: var(--accent-primary); text-decoration: underline; text-underline-offset: 3px; }
+.rad-autori { margin: 0.2rem 0 0; max-width: 75ch; font-size: 0.875rem; line-height: 1.5; color: #b4b4c2; }
+.rad-autori b { color: var(--text-primary); font-weight: 600; }
+.rad-jos { padding: 0.2rem 0.3rem; font: inherit; color: var(--accent-primary); background: none; border: 0; cursor: pointer; }
+.rad-jos:hover { text-decoration: underline; }
+.rad-izvor { flex: none; padding-top: 0.15rem; font-size: 0.8rem; color: #b4b4c2; }
+
+/* --- Administracija: osobe u filtru --- */
+.rad-admin-osobe { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-glass); }
+.rad-admin-osobe ul { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 1rem 0; padding: 0; }
+.rad-admin-osobe li { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.8rem; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); }
+.rad-admin-osobe label { display: block; margin-bottom: 0.4rem; }
+.rad-admin-red { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.rad-admin-red input { flex: 1 1 220px; width: auto; }
+
+@media (max-width: 700px) {
+    .rad-godine { gap: 0.6rem; }
+    .rad-razdoblje { min-width: 3.9rem; }
+    .rad-stupci { height: 90px; }
+    .rad-stupac { padding: 0 0.5px; }
+    .rad-raspon { font-size: 0.7rem; }
+    .rad-filteri { flex-direction: column; }
+    .rad-godina-izbor { width: 100%; font-size: 1rem; }
+    #radovi-list { padding: 0 1rem; }
+    .rad-godina { grid-template-columns: minmax(0, 1fr); padding: 1rem 0; }
+    .rad-godina h2 { position: static; }
+    .rad { flex-wrap: wrap; gap: 0.1rem 1rem; }
+    .rad > div { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .rad-stupac i { transition: none; } }

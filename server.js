@@ -590,6 +590,59 @@ app.post('/api/radovi/upload', radoviUpload.single('file'), (req, res) => {
     });
 });
 
+// Osobe za filtriranje radova: samo članovi društva, uređuje ih administrator na radovi.html.
+// Nikad se ne pune iz autora radova. Dok datoteke nema, vrijedi početni popis.
+const RADOVI_OSOBE_FILE = path.join(__dirname, 'data', 'radovi-osobe.json');
+const RADOVI_OSOBE_POCETNE = ['D. Šegon', 'M. Šegon', 'J. Palisa', 'A. Perkov', 'I. Vrsaljko', 'S. Baressi Šegota']
+    .map((name, i) => ({ id: i + 1, name }));
+
+// Neispravna datoteka baca grešku, da je sljedeći unos ne prebriše početnim popisom
+function readRadoviOsobe() {
+    if (!fs.existsSync(RADOVI_OSOBE_FILE)) return RADOVI_OSOBE_POCETNE;
+    const osobe = JSON.parse(fs.readFileSync(RADOVI_OSOBE_FILE, 'utf8'));
+    if (!Array.isArray(osobe)) throw new Error('radovi-osobe.json nije popis');
+    return osobe;
+}
+
+app.get('/api/radovi-osobe', (req, res) => {
+    try {
+        res.json(readRadoviOsobe());
+    } catch (e) {
+        console.error('Error reading radovi-osobe:', e);
+        res.status(500).json({ success: false });
+    }
+});
+
+app.post('/api/radovi-osobe', (req, res) => {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim().replace(/\s+/g, ' ') : '';
+    if (!name || name.length > 80) return res.status(400).json({ success: false });
+    try {
+        const osobe = readRadoviOsobe();
+        if (osobe.some(o => o.name.localeCompare(name, 'hr', { sensitivity: 'accent' }) === 0)) {
+            return res.status(409).json({ success: false });
+        }
+        const osoba = { id: Date.now(), name };
+        fs.writeFileSync(RADOVI_OSOBE_FILE, JSON.stringify([...osobe, osoba], null, 2));
+        res.json({ success: true, osoba });
+    } catch (e) {
+        console.error('Error saving radovi-osobe:', e);
+        res.status(500).json({ success: false });
+    }
+});
+
+app.delete('/api/radovi-osobe/:id', (req, res) => {
+    try {
+        const osobe = readRadoviOsobe();
+        const ostale = osobe.filter(o => o.id !== Number(req.params.id));
+        if (ostale.length === osobe.length) return res.status(404).json({ success: false });
+        fs.writeFileSync(RADOVI_OSOBE_FILE, JSON.stringify(ostale, null, 2));
+        res.json({ success: true });
+    } catch (e) {
+        console.error('Error saving radovi-osobe:', e);
+        res.status(500).json({ success: false });
+    }
+});
+
 // ==================== SERVISI API ====================
 
 const SERVISI_FILE = path.join(__dirname, 'data', 'servisi.json');
