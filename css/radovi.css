@@ -33,6 +33,26 @@
 .rad-stupac i { width: 100%; background: var(--accent-primary); transition: height var(--transition-smooth); }
 .rad-stupac--izvan i { opacity: 0.35; }
 .rad-stupac:hover { background: rgba(255, 255, 255, 0.08); }
+.rad-stupac { position: relative; }
+.rad-stupac:is(:hover, :focus-visible)::after {
+    content: attr(aria-label);
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    color: var(--text-primary);
+    background: #14141c;
+    border: 1px solid var(--accent-primary);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+}
+/* Uz rub se oblačić poravnava s rubom, da na mobitelu ne izađe sa zaslona */
+.rad-razdoblje:first-child .rad-stupac:nth-child(-n+8)::after { left: 0; transform: none; }
+.rad-razdoblje:last-child .rad-stupac:nth-last-child(-n+8)::after { left: auto; right: 0; transform: none; }
 .rad-raspon {
     display: flex;
     justify-content: space-between;
@@ -113,6 +133,8 @@
     .rad-razdoblje { min-width: 3.9rem; }
     .rad-razdoblje:has(.rad-raspon span:only-child) { min-width: 1.75rem; }
     .rad-stupci { height: 90px; }
+    .rad-razdoblje:first-child .rad-stupac::after { left: 0; transform: none; }
+    .rad-razdoblje:last-child .rad-stupac::after { left: auto; right: 0; transform: none; }
     .rad-stupac { padding: 0 0.5px; }
     .rad-raspon { font-size: 0.7rem; }
     .rad-filteri { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
