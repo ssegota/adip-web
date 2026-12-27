@@ -141,25 +141,36 @@
                                 <input type="number" name="year" value="2024" required>
                             </div>
                             <div class="form-group">
+                                <label for="rad-vrsta">Vrsta rada</label>
+                                <select name="vrsta" id="rad-vrsta" required>
+                                    <option value="">Odaberite vrstu</option>
+                                    <option value="znanstveni">Znanstveni rad</option>
+                                    <option value="natjecateljski">Natjecateljski rad</option>
+                                    <option value="strucni">Stručni rad</option>
+                                    <option value="ostalo">Ostalo</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid--2">
+                            <div class="form-group">
                                 <label>Tip unosa</label>
                                 <select name="type" id="upload-type-select">
                                     <option value="link">Web Poveznica</option>
                                     <option value="pdf">PDF Datoteka</option>
                                 </select>
                             </div>
+                            <div class="form-group" id="link-input-group">
+                                <label>Poveznica (URL)</label>
+                                <input type="url" name="link" placeholder="https://...">
+                            </div>
+
+                            <div class="form-group hidden" id="file-input-group">
+                                <label>PDF Datoteka</label>
+                                <input type="file" name="file" accept="application/pdf">
+                                <p class="rad-poruka" id="rad-pdf-napomena" hidden>Ako ne odaberete novu datoteku, ostaje postojeći PDF.</p>
+                            </div>
                         </div>
-
-                        <div class="form-group" id="link-input-group">
-                            <label>Poveznica (URL)</label>
-                            <input type="url" name="link" placeholder="https://...">
-                        </div>
-
-                        <div class="form-group hidden" id="file-input-group">
-                            <label>PDF Datoteka</label>
-                            <input type="file" name="file" accept="application/pdf">
-                        </div>
-
-
 
                         <button type="submit" class="btn btn--primary">Dodaj Rad</button>
                         <p id="radovi-message" style="margin-top: 0.5rem; font-weight: bold;"></p>
@@ -191,10 +202,10 @@
                 <div class="rad-godine" id="radovi-godine" role="group" aria-label="Broj radova po godini"></div>
 
                 <div class="rad-filteri">
-                    <div class="rad-osobe" id="radovi-osobe" role="group" aria-label="Članovi društva"></div>
-                    <select id="filter-year" class="rad-godina-izbor" aria-label="Godina">
-                        <option value="">Sve godine</option>
-                    </select>
+                    <span id="rad-vrste-naziv">Vrsta rada</span>
+                    <div class="rad-izbor" id="radovi-vrste" role="group" aria-labelledby="rad-vrste-naziv"></div>
+                    <span id="rad-osobe-naziv">Članovi</span>
+                    <div class="rad-izbor" id="radovi-osobe" role="group" aria-labelledby="rad-osobe-naziv"></div>
                 </div>
 
                 <div class="rad-stanje">
@@ -209,6 +220,12 @@
             </div>
         </section>
     </div>
+
+    <!-- Uređivanje: radovi.js ovamo privremeno premješta obrazac za novi rad -->
+    <dialog class="rad-dijalog" id="rad-dijalog" aria-labelledby="rad-dijalog-naslov">
+        <h2 id="rad-dijalog-naslov">Uredi rad</h2>
+        <button type="button" class="btn btn--secondary" id="rad-odustani">Odustani</button>
+    </dialog>
 
     <!-- Footer -->
     <footer class="footer">
@@ -246,37 +263,6 @@
 
     <script src="js/main.js?v=20261227"></script>
     <script src="js/radovi.js?v=20261227"></script>
-    <script>
-        // Toggle inputs based on type
-        const typeSelect = document.getElementById('upload-type-select');
-        const linkGroup = document.getElementById('link-input-group');
-        const fileGroup = document.getElementById('file-input-group');
-
-        if (typeSelect) {
-            typeSelect.addEventListener('change', () => {
-                if (typeSelect.value === 'pdf') {
-                    linkGroup.classList.add('hidden');
-                    fileGroup.classList.remove('hidden');
-                    fileGroup.querySelector('input').required = true;
-                    linkGroup.querySelector('input').required = false;
-                } else {
-                    linkGroup.classList.remove('hidden');
-                    fileGroup.classList.add('hidden');
-                    fileGroup.querySelector('input').required = false;
-                    linkGroup.querySelector('input').required = true;
-                }
-            });
-        }
-
-        // Check login status to show/hide admin panel
-        document.addEventListener('DOMContentLoaded', () => {
-            const token = localStorage.getItem('adip_token');
-            const adminPanel = document.getElementById('radovi-admin-panel');
-            if (token && adminPanel) {
-                adminPanel.classList.remove('hidden');
-            }
-        });
-    </script>
 </body>
 
 </html>

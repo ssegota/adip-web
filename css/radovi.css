@@ -44,9 +44,11 @@
 .rad-raspon span:only-child { margin-inline: auto; }
 
 /* --- Filtri --- */
-.rad-filteri { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.rad-osobe { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.rad-osoba, .rad-godina-izbor {
+.rad-filteri { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem 1.75rem; }
+.rad-filteri > span { padding-top: 0.55rem; font-size: 0.9rem; color: var(--text-secondary); }
+.rad-izbor { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rad-gumb {
+    flex: 1 1 auto;
     min-height: 40px;
     padding: 0.4rem 0.9rem;
     font: inherit;
@@ -57,14 +59,13 @@
     border-radius: var(--radius-sm);
     cursor: pointer;
 }
-.rad-godina-izbor option { background: var(--bg-secondary); }
-.rad-osoba span { margin-left: 0.3rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.rad-osoba:hover { border-color: var(--accent-primary); }
-.rad-osoba[aria-pressed="true"] { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-text); }
-.rad-osoba[aria-pressed="true"] span { color: inherit; }
+.rad-gumb span { margin-left: 0.3rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.rad-gumb:hover { border-color: var(--accent-primary); }
+.rad-gumb[aria-pressed="true"] { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--btn-primary-text); }
+.rad-gumb[aria-pressed="true"] span { color: inherit; }
 .rad-stanje { display: flex; align-items: center; gap: 1rem; min-height: 38px; margin: 1.25rem 0 0.75rem; color: var(--text-secondary); font-size: 0.9rem; }
 
-.rad-stranica :is(.rad-stupac, .rad-osoba, .rad-godina-izbor, .rad-jos, .rad-naslov):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.rad-stranica :is(.rad-stupac, .rad-gumb, .rad-jos, .rad-naslov):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 
 /* --- Popis --- */
 #radovi-list { background: rgba(10, 10, 15, 0.72); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 0 1.75rem; }
@@ -81,7 +82,8 @@
 .rad-autori b { color: var(--text-primary); font-weight: 600; }
 .rad-jos { padding: 0.2rem 0.3rem; font: inherit; color: var(--accent-primary); background: none; border: 0; cursor: pointer; }
 .rad-jos:hover { text-decoration: underline; }
-.rad-izvor { flex: none; padding-top: 0.15rem; font-size: 0.8rem; color: #b4b4c2; }
+.rad-izvor { flex: none; margin: 0; padding-top: 0.15rem; font-size: 0.8rem; line-height: 1.5; text-align: right; color: #b4b4c2; }
+.rad-izvor span { display: block; }
 
 /* --- Administracija: osobe u filtru --- */
 .rad-admin-osobe { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-glass); }
@@ -91,18 +93,25 @@
 .rad-admin-red { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .rad-admin-red input { flex: 1 1 220px; width: auto; }
 
+.rad-dijalog { width: min(760px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; overflow: auto; padding: 1.5rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-md); }
+.rad-dijalog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.rad-dijalog h2 { margin: 0 0 1rem; font-size: 1.5rem; }
+.rad-dijalog > .btn { margin-top: 0.75rem; }
+
 @media (max-width: 700px) {
     .rad-godine { gap: 0.6rem; }
     .rad-razdoblje { min-width: 3.9rem; }
     .rad-stupci { height: 90px; }
     .rad-stupac { padding: 0 0.5px; }
     .rad-raspon { font-size: 0.7rem; }
-    .rad-filteri { flex-direction: column; }
-    .rad-godina-izbor { width: 100%; font-size: 1rem; }
+    .rad-filteri { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+    .rad-izbor + span { margin-top: 0.5rem; }
     #radovi-list { padding: 0 1rem; }
     .rad-godina { grid-template-columns: minmax(0, 1fr); padding: 1rem 0; }
     .rad-godina h2 { position: static; }
     .rad { flex-wrap: wrap; gap: 0.1rem 1rem; }
     .rad > div { flex-basis: 100%; }
+    .rad-izvor { flex: 1; text-align: left; }
+    .rad-izvor span { display: inline; margin-left: 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { .rad-stupac i { transition: none; } }

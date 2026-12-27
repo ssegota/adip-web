@@ -6,8 +6,19 @@
 let allRadovi = [];
 let radOsobe = [];
 let radOsoba = '';   // odabrano ime ili ''
+let radVrsta = '';
+let radGodina = '';
+let radUredi = null; // rad koji se uređuje; null = obrazac dodaje novi
 
 const RAD_AUTORA = 6; // toliko autora se vidi prije gumba »i još N«
+
+const RAD_VRSTE = {
+    znanstveni: { hr: 'Znanstveni rad', en: 'Scientific paper', it: 'Lavoro scientifico' },
+    natjecateljski: { hr: 'Natjecateljski rad', en: 'Competition paper', it: 'Lavoro per concorso' },
+    strucni: { hr: 'Stručni rad', en: 'Professional paper', it: 'Lavoro professionale' },
+    ostalo: { hr: 'Ostalo', en: 'Other', it: 'Altro' }
+};
+const vrstaRada = rad => (RAD_VRSTE[rad.vrsta] ? rad.vrsta : 'ostalo');
 
 const radTekst = {
     radova: n => tr({
@@ -21,6 +32,10 @@ const radTekst = {
     prazno: () => tr({ hr: 'Nijedan rad ne odgovara odabiru. Poništite filtre ili promijenite pretragu.', en: 'No papers match. Reset the filters or change the search.', it: 'Nessuna pubblicazione corrisponde. Azzera i filtri o cambia la ricerca.' }),
     novaKartica: () => tr({ hr: 'otvara se u novoj kartici', en: 'opens in a new tab', it: 'si apre in una nuova scheda' }),
     obrisi: s => tr({ hr: 'Obriši rad: ', en: 'Delete paper: ', it: 'Elimina pubblicazione: ' }) + s,
+    uredi: s => tr({ hr: 'Uredi rad: ', en: 'Edit paper: ', it: 'Modifica pubblicazione: ' }) + s,
+    urediGumb: () => tr({ hr: 'Uredi', en: 'Edit', it: 'Modifica' }),
+    spremi: () => tr({ hr: 'Spremi izmjene', en: 'Save changes', it: 'Salva modifiche' }),
+    neispravno: () => tr({ hr: 'Nije spremljeno. Provjerite sva polja; poveznica mora početi s http:// ili https://.', en: 'Not saved. Check all fields; the link must start with http:// or https://.', it: 'Non salvato. Controllare tutti i campi; il link deve iniziare con http:// o https://.' }),
     ukloni: s => tr({ hr: 'Ukloni iz filtra: ', en: 'Remove from filter: ', it: 'Rimuovi dal filtro: ' }) + s,
     ukloniPitanje: s => tr({ hr: `Ukloniti osobu ${s} iz filtra? Radovi ostaju.`, en: `Remove ${s} from the filter? Papers are kept.`, it: `Rimuovere ${s} dal filtro? Le pubblicazioni restano.` }),
     dodano: (s, n) => tr({ hr: `Dodano: ${s} (${radTekst.radova(n)}).`, en: `Added: ${s} (${radTekst.radova(n)}).`, it: `Aggiunto: ${s} (${radTekst.radova(n)}).` })
@@ -75,11 +90,7 @@ function crtajKontrole() {
     const godine = [...po.keys()].filter(Boolean).sort((a, b) => a - b);
     const max = Math.max(1, ...po.values());
 
-    const izbor = document.getElementById('filter-year');
-    const odabrana = izbor.value;
-    while (izbor.options.length > 1) izbor.remove(1);
-    [...godine].reverse().forEach(g => izbor.add(new Option(g, g)));
-    izbor.value = godine.includes(+odabrana) ? odabrana : '';
+    if (!po.has(Number(radGodina))) radGodina = '';
 
     // Razdoblja: prekid gdje više od 5 godina nema radova
     const razdoblja = [];
@@ -95,8 +106,10 @@ function crtajKontrole() {
     }).join('');
 
     if (!radOsobe.some(o => o.name === radOsoba)) radOsoba = '';
+    document.getElementById('radovi-vrste').innerHTML = Object.keys(RAD_VRSTE).map(v =>
+        `<button type="button" class="rad-gumb" data-vrsta="${v}" aria-pressed="false">${tr(RAD_VRSTE[v])} <span>${allRadovi.filter(r => vrstaRada(r) === v).length}</span></button>`).join('');
     document.getElementById('radovi-osobe').innerHTML = radOsobe.map(o =>
-        `<button type="button" class="rad-osoba" data-ime="${escapeHtml(o.name)}" aria-pressed="false">${escapeHtml(o.name)} <span>${allRadovi.filter(r => radImaOsobu(r, o.name)).length}</span></button>`).join('');
+        `<button type="button" class="rad-gumb" data-ime="${escapeHtml(o.name)}" aria-pressed="false">${escapeHtml(o.name)} <span>${allRadovi.filter(r => radImaOsobu(r, o.name)).length}</span></button>`).join('');
 
     if (!isLoggedIn()) return;
     document.getElementById('radovi-osobe-popis').innerHTML = radOsobe.map(o =>
@@ -108,13 +121,14 @@ function crtajKontrole() {
 
 function primijeniFiltre() {
     const upit = radFold(document.getElementById('radovi-search').value).trim();
-    const godina = document.getElementById('filter-year').value;
+    const godina = radGodina;
     const bezGodine = allRadovi.filter(r =>
-        (!upit || radFold(`${r.title} ${r.authors} ${r.year}`).includes(upit)) && (!radOsoba || radImaOsobu(r, radOsoba)));
+        (!upit || radFold(`${r.title} ${r.authors} ${r.year}`).includes(upit)) 
+        && (!radOsoba || radImaOsobu(r, radOsoba)) && (!radVrsta || vrstaRada(r) === radVrsta));
     const rezultat = bezGodine.filter(r => !godina || String(r.year) === godina);
-    const aktivno = !!(upit || godina || radOsoba);
+    const aktivno = !!(upit || godina || radOsoba || radVrsta);
 
-    // Stupac pokazuje sve radove te godine, a ispuna one koji odgovaraju pretrazi i osobi
+    // Stupac pokazuje sve radove te godine, a ispuna one koji odgovaraju ostalim filtrima
     document.querySelectorAll('.rad-stupac').forEach(b => {
         const g = b.dataset.godina;
         const sve = allRadovi.filter(r => String(r.year) === g).length;
@@ -123,8 +137,11 @@ function primijeniFiltre() {
         b.setAttribute('aria-pressed', g === godina);
         b.classList.toggle('rad-stupac--izvan', !!godina && g !== godina);
     });
-    document.querySelectorAll('.rad-osoba').forEach(b => b.setAttribute('aria-pressed', b.dataset.ime === radOsoba));
-    document.getElementById('radovi-count').textContent = aktivno ? radTekst.od(rezultat.length, allRadovi.length) : radTekst.radova(rezultat.length);
+    document.querySelectorAll('#radovi-osobe .rad-gumb').forEach(b => b.setAttribute('aria-pressed', b.dataset.ime === radOsoba));
+    document.querySelectorAll('#radovi-vrste .rad-gumb').forEach(b => b.setAttribute('aria-pressed', b.dataset.vrsta === radVrsta));
+    document.getElementById('radovi-count').textContent = aktivno
+        ? radTekst.od(rezultat.length, allRadovi.length) + (godina ? ` (${godina}${tr({ hr: '.', en: '', it: '' })})` : '')
+        : radTekst.radova(rezultat.length);
     document.getElementById('reset-filters').hidden = !aktivno;
     crtajPopis(rezultat);
 }
@@ -160,8 +177,9 @@ function crtajPopis(radovi) {
                         <a class="rad-naslov" href="${escapeHtml(radUrl(r))}" target="_blank" rel="noopener" title="${radTekst.novaKartica()}">${escapeHtml(r.title)}</a>
                         <p class="rad-autori">${autoriHtml(r)}</p>
                     </div>
-                    <span class="rad-izvor">${escapeHtml(radIzvor(r))}</span>
-                    ${admin ? `<button type="button" class="btn btn--danger btn--xs" data-obrisi="${Number(r.id)}" aria-label="${escapeHtml(radTekst.obrisi(r.title))}">✕</button>` : ''}
+                    <p class="rad-izvor">${tr(RAD_VRSTE[vrstaRada(r)])}<span>${escapeHtml(radIzvor(r))}</span></p>
+                    ${admin ? `<button type="button" class="btn btn--secondary btn--xs" data-uredi="${Number(r.id)}" aria-label="${escapeHtml(radTekst.uredi(r.title))}">${radTekst.urediGumb()}</button>
+                    <button type="button" class="btn btn--danger btn--xs" data-obrisi="${Number(r.id)}" aria-label="${escapeHtml(radTekst.obrisi(r.title))}">✕</button>` : ''}
                 </li>`).join('')}
             </ul>
         </section>`).join('');
@@ -198,21 +216,72 @@ async function urediOsobe(metoda, putanja, tijelo, uspjeh) {
     return ok;
 }
 
-async function dodajRad(e) {
+// Prikaži poveznicu ili datoteku; pri uređivanju PDF-a nova datoteka nije obavezna
+function uskladiTip() {
+    const f = document.getElementById('radovi-upload-form');
+    const pdf = f.elements.type.value === 'pdf';
+    const imaPdf = !!radUredi && radUredi.type === 'pdf';
+    document.getElementById('link-input-group').classList.toggle('hidden', pdf);
+    document.getElementById('file-input-group').classList.toggle('hidden', !pdf);
+    document.getElementById('rad-pdf-napomena').hidden = !imaPdf;
+    f.elements.link.required = !pdf;
+    f.elements.link.disabled = pdf;
+    f.elements.file.required = pdf && !imaPdf;
+}
+
+function otvoriUredi(rad) {
+    const f = document.getElementById('radovi-upload-form');
+    const dijalog = document.getElementById('rad-dijalog');
+    radUredi = rad;
+    f.reset();
+    ['title', 'authors', 'year', 'type'].forEach(p => { f.elements[p].value = rad[p]; });
+    f.elements.vrsta.value = vrstaRada(rad);
+    f.elements.link.value = rad.type === 'pdf' ? '' : rad.link;
+    const gumb = f.querySelector('[type=submit]');
+    gumb.dataset.novi = gumb.textContent;
+    gumb.textContent = radTekst.spremi();
+    document.getElementById('radovi-message').textContent = '';
+    uskladiTip();
+    dijalog.insertBefore(f, document.getElementById('rad-odustani'));
+    dijalog.showModal();
+}
+
+// Na zatvaranje dijaloga (spremljeno, odustani ili Esc) obrazac se vraća na mjesto
+function zatvoriUredi() {
+    const f = document.getElementById('radovi-upload-form');
+    const id = radUredi.id;
+    radUredi = null;
+    f.reset();
+    const gumb = f.querySelector('[type=submit]');
+    gumb.textContent = gumb.dataset.novi;
+    document.getElementById('radovi-message').textContent = '';
+    document.querySelector('#radovi-admin-panel h3').after(f);
+    uskladiTip();
+    const uredi = document.querySelector(`[data-uredi="${id}"]`);
+    if (uredi) uredi.focus({ preventScroll: true });
+}
+
+async function spremiRad(e) {
     e.preventDefault();
     const poruka = document.getElementById('radovi-message');
+    const gumb = e.target.querySelector('[type=submit]');
     let ok = false, tekst = t('serverError');
+    gumb.disabled = true;
     try {
-        const res = await fetch('/api/radovi/upload', { method: 'POST', body: new FormData(e.target) });
-        ok = (await res.json()).success;
-        tekst = t(ok ? 'successAdd' : 'errorAdd');
+        const res = await fetch(radUredi ? '/api/radovi/' + radUredi.id : '/api/radovi/upload', {
+            method: radUredi ? 'PUT' : 'POST', body: new FormData(e.target)
+        });
+        ok = res.ok;
+        tekst = ok ? t('successAdd') : res.status === 401 ? radTekst.prijava() : res.status === 400 ? radTekst.neispravno() : t('serverError');
     } catch (err) { console.error(err); }
+    gumb.disabled = false;
     poruka.textContent = tekst;
     poruka.style.color = ok ? 'var(--success)' : 'var(--danger)';
-    if (ok) {
-        e.target.reset();
-        loadRadovi();
-    }
+    if (!ok) return;
+    await loadRadovi();
+    if (radUredi) return document.getElementById('rad-dijalog').close();
+    e.target.reset();
+    uskladiTip();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -225,29 +294,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     el('radovi-search').addEventListener('input', primijeniFiltre);
-    el('filter-year').addEventListener('change', primijeniFiltre);
     el('radovi-godine').addEventListener('click', e => {
         const b = e.target.closest('.rad-stupac');
         if (!b) return;
-        el('filter-year').value = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.godina;
+        radGodina = radGodina === b.dataset.godina ? '' : b.dataset.godina;
         primijeniFiltre();
     });
     el('radovi-osobe').addEventListener('click', e => {
-        const b = e.target.closest('.rad-osoba');
+        const b = e.target.closest('.rad-gumb');
         if (!b) return;
         radOsoba = radOsoba === b.dataset.ime ? '' : b.dataset.ime;
         primijeniFiltre();
     });
+    el('radovi-vrste').addEventListener('click', e => {
+        const b = e.target.closest('.rad-gumb');
+        if (!b) return;
+        radVrsta = radVrsta === b.dataset.vrsta ? '' : b.dataset.vrsta;
+        primijeniFiltre();
+    });
     el('reset-filters').addEventListener('click', () => {
         el('radovi-search').value = '';
-        el('filter-year').value = '';
+        radGodina = '';
         radOsoba = '';
+        radVrsta = '';
         primijeniFiltre();
         el('radovi-search').focus();
     });
     el('radovi-list').addEventListener('click', e => {
         const brisi = e.target.closest('[data-obrisi]');
         if (brisi) return obrisiRad(brisi.dataset.obrisi);
+        const uredi = e.target.closest('[data-uredi]');
+        if (uredi) return otvoriUredi(allRadovi.find(r => r.id === Number(uredi.dataset.uredi)));
         const jos = e.target.closest('.rad-jos');
         if (!jos) return;
         const otvori = jos.getAttribute('aria-expanded') !== 'true';
@@ -257,7 +334,11 @@ document.addEventListener('DOMContentLoaded', () => {
         jos.textContent = otvori ? radTekst.manje() : radTekst.jos(jos.dataset.jos);
     });
 
-    el('radovi-upload-form').addEventListener('submit', dodajRad);
+    el('radovi-upload-form').addEventListener('submit', spremiRad);
+    el('upload-type-select').addEventListener('change', uskladiTip);
+    el('rad-odustani').addEventListener('click', () => el('rad-dijalog').close());
+    el('rad-dijalog').addEventListener('close', zatvoriUredi);
+    uskladiTip();
     el('radovi-osobe-form').addEventListener('submit', async e => {
         e.preventDefault();
         const ime = el('radovi-osoba-ime').value.trim();

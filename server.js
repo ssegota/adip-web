@@ -548,46 +548,65 @@ app.get('/api/radovi', (req, res) => {
     });
 });
 
+const RADOVI_VRSTE = ['znanstveni', 'natjecateljski', 'strucni', 'ostalo'];
+
+// Polja rada iz obrasca (novi rad i uređivanje); null ako unos nije ispravan.
+// Pri uređivanju PDF ostaje isti ako nije poslan novi.
+function radIzObrasca(req, stari) {
+    const { title, authors, year, link, type, vrsta } = req.body || {};
+    const tekst = v => (typeof v === 'string' ? v.trim() : '');
+    const rad = { title: tekst(title), authors: tekst(authors), year: Number(year), vrsta };
+    if (req.file) {
+        rad.link = 'radovi-files/' + req.file.filename;
+        rad.type = 'pdf';
+    } else if (type === 'pdf') {
+        if (!stari || stari.type !== 'pdf') return null;
+        rad.link = stari.link;
+        rad.type = 'pdf';
+    } else {
+        rad.link = tekst(link);
+        rad.type = 'link';
+        if (!/^https?:\/\//i.test(rad.link)) return null;
+    }
+    const ispravno = rad.title && rad.authors && RADOVI_VRSTE.includes(vrsta)
+        && Number.isInteger(rad.year) && rad.year >= 1500 && rad.year <= 2200;
+    return ispravno ? rad : null;
+}
+
+function odbijRad(req, res, status) {
+    if (req.file) fs.unlink(req.file.path, () => {});
+    res.status(status).json({ success: false });
+}
+
 // Upload Rad (PDF or Link)
 app.post('/api/radovi/upload', radoviUpload.single('file'), (req, res) => {
-    const { title, authors, abstract, year, link, type } = req.body;
-
-    let finalLink = link || '';
-    let finalType = type || 'link';
-
-    if (req.file) {
-        finalLink = 'radovi-files/' + req.file.filename;
-        finalType = 'pdf';
+    const polja = radIzObrasca(req);
+    if (!polja) return odbijRad(req, res, 400);
+    try {
+        const radovi = JSON.parse(fs.readFileSync(RADOVI_FILE, 'utf8'));
+        const rad = { id: Date.now(), abstract: '', ...polja, dateAdded: new Date().toLocaleDateString('hr-HR') };
+        fs.writeFileSync(RADOVI_FILE, JSON.stringify([rad, ...radovi], null, 2));
+        res.json({ success: true, rad });
+    } catch (e) {
+        console.error('Error saving paper:', e);
+        odbijRad(req, res, 500);
     }
+});
 
-    const newRad = {
-        id: Date.now(),
-        title: title || 'Bez naslova',
-        authors: authors || '',
-        abstract: abstract || '',
-        year: parseInt(year) || new Date().getFullYear(),
-        link: finalLink,
-        type: finalType,
-        dateAdded: new Date().toLocaleDateString('hr-HR')
-    };
-
-    fs.readFile(RADOVI_FILE, 'utf8', (err, data) => {
-        let radovi = [];
-        if (!err && data) {
-            try {
-                radovi = JSON.parse(data);
-            } catch (e) { console.error(e); }
-        }
-
-        radovi.unshift(newRad);
-
-        fs.writeFile(RADOVI_FILE, JSON.stringify(radovi, null, 2), (err) => {
-            if (err) {
-                return res.status(500).json({ success: false });
-            }
-            res.json({ success: true, rad: newRad });
-        });
-    });
+app.put('/api/radovi/:id', radoviUpload.single('file'), (req, res) => {
+    try {
+        const radovi = JSON.parse(fs.readFileSync(RADOVI_FILE, 'utf8'));
+        const rad = radovi.find(r => r.id === Number(req.params.id));
+        if (!rad) return odbijRad(req, res, 404);
+        const polja = radIzObrasca(req, rad);
+        if (!polja) return odbijRad(req, res, 400);
+        Object.assign(rad, polja);
+        fs.writeFileSync(RADOVI_FILE, JSON.stringify(radovi, null, 2));
+        res.json({ success: true, rad });
+    } catch (e) {
+        console.error('Error updating paper:', e);
+        odbijRad(req, res, 500);
+    }
 });
 
 // Osobe za filtriranje radova: samo članovi društva, uređuje ih administrator na radovi.html.
