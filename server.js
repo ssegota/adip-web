@@ -160,12 +160,9 @@ const radoviUpload = multer({
     storage: radoviStorage,
     limits: { fileSize: 100 * 1024 * 1024, files: 1, fields: 20 },
     fileFilter: function (req, file, cb) {
-        // Accept PDF only
-        if (file.mimetype === 'application/pdf') {
-            cb(null, true);
-        } else {
-            cb(null, false);
-        }
+        // Samo PDF. Tip šalje preglednik pa mu se ne vjeruje: o nastavku ovisi kako će se datoteka posluživati.
+        if (file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname)) return cb(null, true);
+        cb(httpError(400, 'Dopuštene su samo PDF datoteke.'));
     }
 });
 
