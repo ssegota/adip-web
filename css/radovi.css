@@ -46,11 +46,12 @@
 /* --- Filtri --- */
 .rad-filteri { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem 1.75rem; }
 .rad-filteri > span { padding-top: 0.55rem; font-size: 0.9rem; color: var(--text-secondary); }
-.rad-izbor { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Svi gumbi iste širine: ničije ime ne smije biti istaknuto */
+.rad-izbor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.rad-filteri [hidden] { display: none; }
 .rad-gumb {
-    flex: 1 1 auto;
     min-height: 40px;
-    padding: 0.4rem 0.9rem;
+    padding: 0.4rem 0.5rem;
     font: inherit;
     font-size: 0.9rem;
     color: var(--text-primary);
@@ -85,11 +86,19 @@
 .rad-izvor { flex: none; margin: 0; padding-top: 0.15rem; font-size: 0.8rem; line-height: 1.5; text-align: right; color: #b4b4c2; }
 .rad-izvor span { display: block; }
 
+/* --- Napomena o autorskim pravima --- */
+.rad-napomena { margin-top: 1.5rem; padding: 1.25rem 1.75rem; background: rgba(10, 10, 15, 0.72); border-radius: var(--radius-md); font-size: 0.85rem; line-height: 1.6; color: #b4b4c2; }
+.rad-napomena h2 { margin: 0 0 0.5rem; font-size: 1rem; color: var(--text-primary); }
+.rad-napomena p { max-width: 80ch; margin: 0 0 0.6rem; }
+.rad-napomena a { color: var(--accent-primary); }
+
 /* --- Administracija: osobe u filtru --- */
 .rad-admin-osobe { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border-glass); }
 .rad-admin-osobe ul { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 1rem 0; padding: 0; }
 .rad-admin-osobe li { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.8rem; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); }
 .rad-admin-osobe label { display: block; margin-bottom: 0.4rem; }
+.rad-admin-osobe small { color: var(--text-secondary); }
+.rad-admin-osobe .rad-kvacica { display: flex; align-items: center; gap: 0.5rem; margin: 0.75rem 0 0; }
 .rad-admin-red { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .rad-admin-red input { flex: 1 1 220px; width: auto; }
 
@@ -98,15 +107,19 @@
 .rad-dijalog h2 { margin: 0 0 1rem; font-size: 1.5rem; }
 .rad-dijalog > .btn { margin-top: 0.75rem; }
 
+@media (max-width: 1000px) { .rad-izbor { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
     .rad-godine { gap: 0.6rem; }
     .rad-razdoblje { min-width: 3.9rem; }
+    .rad-razdoblje:has(.rad-raspon span:only-child) { min-width: 1.75rem; }
     .rad-stupci { height: 90px; }
     .rad-stupac { padding: 0 0.5px; }
     .rad-raspon { font-size: 0.7rem; }
     .rad-filteri { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+    .rad-izbor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .rad-izbor + span { margin-top: 0.5rem; }
     #radovi-list { padding: 0 1rem; }
+    .rad-napomena { padding: 1rem; }
     .rad-godina { grid-template-columns: minmax(0, 1fr); padding: 1rem 0; }
     .rad-godina h2 { position: static; }
     .rad { flex-wrap: wrap; gap: 0.1rem 1rem; }

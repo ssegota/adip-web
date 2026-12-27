@@ -1,5 +1,5 @@
 /* Radovi (radovi.html, hr/en/it): vremenska crta, pretraga i popis po godinama.
- * Osobe u filtru dolaze iz /api/radovi-osobe: popis članova koji uređuje administrator,
+ * Osobe u filtru dolaze iz /api/radovi-osobe: popis članova i povijesnih autora koji uređuje administrator,
  * nikad automatski iz autora radova.
  * Ovisi o main.js (tr, t, escapeHtml, isLoggedIn, dataBasePath, getCurrentLang).
  */
@@ -59,7 +59,7 @@ function radIzvor(rad) {
     if (rad.type === 'pdf') return 'PDF';
     try {
         const host = new URL(rad.link).hostname.replace(/^www\./, '');
-        return { 'ui.adsabs.harvard.edu': 'NASA ADS', 'cbat.eps.harvard.edu': 'CBAT', 'doi.org': 'DOI' }[host] || host;
+        return { 'ui.adsabs.harvard.edu': 'NASA ADS', 'cbat.eps.harvard.edu': 'CBAT', 'doi.org': 'DOI', 'archive.org': 'Internet Archive', 'zenodo.org': 'Zenodo' }[host] || host;
     } catch (e) { return tr({ hr: 'Poveznica', en: 'Link', it: 'Link' }); }
 }
 
@@ -108,12 +108,16 @@ function crtajKontrole() {
     if (!radOsobe.some(o => o.name === radOsoba)) radOsoba = '';
     document.getElementById('radovi-vrste').innerHTML = Object.keys(RAD_VRSTE).map(v =>
         `<button type="button" class="rad-gumb" data-vrsta="${v}" aria-pressed="false">${tr(RAD_VRSTE[v])} <span>${allRadovi.filter(r => vrstaRada(r) === v).length}</span></button>`).join('');
-    document.getElementById('radovi-osobe').innerHTML = radOsobe.map(o =>
+    const gumbi = osobe => osobe.map(o =>
         `<button type="button" class="rad-gumb" data-ime="${escapeHtml(o.name)}" aria-pressed="false">${escapeHtml(o.name)} <span>${allRadovi.filter(r => radImaOsobu(r, o.name)).length}</span></button>`).join('');
+    const povijesni = radOsobe.filter(o => o.povijesna);
+    document.getElementById('radovi-osobe').innerHTML = gumbi(radOsobe.filter(o => !o.povijesna));
+    document.getElementById('radovi-povijesni').innerHTML = gumbi(povijesni);
+    document.getElementById('radovi-povijesni').hidden = document.getElementById('rad-povijesni-naziv').hidden = !povijesni.length;
 
     if (!isLoggedIn()) return;
     document.getElementById('radovi-osobe-popis').innerHTML = radOsobe.map(o =>
-        `<li>${escapeHtml(o.name)}<button type="button" class="btn btn--danger btn--xs" data-ukloni="${Number(o.id)}" aria-label="${escapeHtml(radTekst.ukloni(o.name))}">✕</button></li>`).join('');
+        `<li>${escapeHtml(o.name)}${o.povijesna ? ` <small>${tr({ hr: 'povijesni', en: 'historical', it: 'storico' })}</small>` : ''}<button type="button" class="btn btn--danger btn--xs" data-ukloni="${Number(o.id)}" aria-label="${escapeHtml(radTekst.ukloni(o.name))}">✕</button></li>`).join('');
     // Samo prijedlozi pri upisu, da se ime napiše isto kao u radovima
     const imena = [...new Set(allRadovi.flatMap(radAutori))].sort((a, b) => a.localeCompare(b, 'hr'));
     document.getElementById('radovi-autori').innerHTML = imena.map(i => `<option value="${escapeHtml(i)}"></option>`).join('');
@@ -137,7 +141,7 @@ function primijeniFiltre() {
         b.setAttribute('aria-pressed', g === godina);
         b.classList.toggle('rad-stupac--izvan', !!godina && g !== godina);
     });
-    document.querySelectorAll('#radovi-osobe .rad-gumb').forEach(b => b.setAttribute('aria-pressed', b.dataset.ime === radOsoba));
+    document.querySelectorAll('.rad-gumb[data-ime]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ime === radOsoba));
     document.querySelectorAll('#radovi-vrste .rad-gumb').forEach(b => b.setAttribute('aria-pressed', b.dataset.vrsta === radVrsta));
     document.getElementById('radovi-count').textContent = aktivno
         ? radTekst.od(rezultat.length, allRadovi.length) + (godina ? ` (${godina}${tr({ hr: '.', en: '', it: '' })})` : '')
@@ -300,12 +304,12 @@ document.addEventListener('DOMContentLoaded', () => {
         radGodina = radGodina === b.dataset.godina ? '' : b.dataset.godina;
         primijeniFiltre();
     });
-    el('radovi-osobe').addEventListener('click', e => {
+    ['radovi-osobe', 'radovi-povijesni'].forEach(id => el(id).addEventListener('click', e => {
         const b = e.target.closest('.rad-gumb');
         if (!b) return;
         radOsoba = radOsoba === b.dataset.ime ? '' : b.dataset.ime;
         primijeniFiltre();
-    });
+    }));
     el('radovi-vrste').addEventListener('click', e => {
         const b = e.target.closest('.rad-gumb');
         if (!b) return;
@@ -342,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
     el('radovi-osobe-form').addEventListener('submit', async e => {
         e.preventDefault();
         const ime = el('radovi-osoba-ime').value.trim();
-        const ok = await urediOsobe('POST', '', { name: ime },
+        const ok = await urediOsobe('POST', '', { name: ime, povijesna: el('radovi-osoba-povijesna').checked },
             () => radTekst.dodano(ime, allRadovi.filter(r => radImaOsobu(r, ime)).length));
         if (ok) e.target.reset();
     });

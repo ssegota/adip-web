@@ -178,16 +178,17 @@
 
                     <div class="rad-admin-osobe">
                         <h3>Osobe za filtriranje</h3>
-                        <p class="rad-poruka">Ovdje dodajte samo članove društva. Ime upišite kako stoji u radovima, npr. „I. Ivić”. Radovi se ovime ne mijenjaju.</p>
+                        <p class="rad-poruka">Ovdje dodajte članove društva i povijesne autore. Ime upišite kako stoji u radovima, npr. „I. Ivić”. Radovi se ovime ne mijenjaju.</p>
                         <ul id="radovi-osobe-popis"></ul>
                         <form id="radovi-osobe-form">
-                            <label for="radovi-osoba-ime">Ime člana</label>
+                            <label for="radovi-osoba-ime">Ime osobe</label>
                             <div class="rad-admin-red">
                                 <input type="text" id="radovi-osoba-ime" class="form-input" maxlength="80" required
                                     list="radovi-autori" autocomplete="off">
                                 <datalist id="radovi-autori"></datalist>
                                 <button type="submit" class="btn btn--primary">Dodaj osobu</button>
                             </div>
+                            <label class="rad-kvacica"><input type="checkbox" id="radovi-osoba-povijesna"> Povijesni autor (zasebna skupina u filtru)</label>
                             <p id="radovi-osobe-poruka" role="status"></p>
                         </form>
                     </div>
@@ -206,6 +207,8 @@
                     <div class="rad-izbor" id="radovi-vrste" role="group" aria-labelledby="rad-vrste-naziv"></div>
                     <span id="rad-osobe-naziv">Članovi</span>
                     <div class="rad-izbor" id="radovi-osobe" role="group" aria-labelledby="rad-osobe-naziv"></div>
+                    <span id="rad-povijesni-naziv" hidden>Povijesni autori</span>
+                    <div class="rad-izbor" id="radovi-povijesni" role="group" aria-labelledby="rad-povijesni-naziv" hidden></div>
                 </div>
 
                 <div class="rad-stanje">
@@ -216,6 +219,13 @@
                 <div id="radovi-list">
                     <p class="rad-poruka">Učitavanje radova…</p>
                 </div>
+
+                <aside class="rad-napomena" aria-labelledby="rad-napomena-naslov">
+                    <h2 id="rad-napomena-naslov">O popisu i autorskim pravima</h2>
+                    <p>Ovaj je popis informativan. Okuplja radove povezane s pulskom zvjezdarnicom, od nekadašnjeg Hidrografskog zavoda ratne mornarice do danas, te radove članova Astronomskog društva „Istra” Pula.</p>
+                    <p>Društvo ove radove ne objavljuje ponovno, nego upućuje na stranice izdavača, baza podataka i digitalnih arhiva na kojima su dostupni. Za sadržaj, dostupnost i uvjete korištenja tih stranica Društvo ne odgovara. Iznimka su radovi s oznakom „PDF”, koji su pohranjeni na ovoj stranici.</p>
+                    <p>Autorska i srodna prava na radove pripadaju njihovim autorima, izdavačima ili drugim nositeljima prava. Uvrštenje na popis ne prenosi nikakva prava i ne znači da su autori ili izdavači povezani s Društvom. Ako ste nositelj prava i želite ispravak ili uklanjanje zapisa, javite se na <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>.</p>
+                </aside>
 
             </div>
         </section>

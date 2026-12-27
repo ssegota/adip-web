@@ -609,8 +609,9 @@ app.put('/api/radovi/:id', radoviUpload.single('file'), (req, res) => {
 // Osobe za filtriranje radova: samo članovi društva, uređuje ih administrator na radovi.html.
 // Nikad se ne pune iz autora radova. Dok datoteke nema, vrijedi početni popis.
 const RADOVI_OSOBE_FILE = path.join(__dirname, 'data', 'radovi-osobe.json');
-const RADOVI_OSOBE_POCETNE = ['D. Šegon', 'M. Šegon', 'J. Palisa', 'A. Perkov', 'I. Vrsaljko', 'S. Baressi Šegota']
-    .map((name, i) => ({ id: i + 1, name }));
+const RADOVI_POVIJESNI = ['J. Palisa', 'E. Herdliczka', 'von Jüptner', 'F. Laschober', 'I. Benko von Boinik', 'W. von Kesslitz', 'K. Mysz', 'K. Koss', 'E. Marchetti', 'Hydrographisches Amt'];
+const RADOVI_OSOBE_POCETNE = ['D. Šegon', 'M. Šegon', 'A. Perkov', 'I. Vrsaljko', 'S. Baressi Šegota', ...RADOVI_POVIJESNI]
+    .map((name, i) => ({ id: i + 1, name, povijesna: RADOVI_POVIJESNI.includes(name) }));
 
 // Neispravna datoteka baca grešku, da je sljedeći unos ne prebriše početnim popisom
 function readRadoviOsobe() {
@@ -637,7 +638,7 @@ app.post('/api/radovi-osobe', (req, res) => {
         if (osobe.some(o => o.name.localeCompare(name, 'hr', { sensitivity: 'accent' }) === 0)) {
             return res.status(409).json({ success: false });
         }
-        const osoba = { id: Date.now(), name };
+        const osoba = { id: Date.now(), name, povijesna: req.body.povijesna === true };
         fs.writeFileSync(RADOVI_OSOBE_FILE, JSON.stringify([...osobe, osoba], null, 2));
         res.json({ success: true, osoba });
     } catch (e) {

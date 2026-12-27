@@ -178,16 +178,17 @@
 
                     <div class="rad-admin-osobe">
                         <h3>People in the filter</h3>
-                        <p class="rad-poruka">Add society members only. Enter the name as it appears in the papers, e.g. “I. Ivić”. Papers are not changed.</p>
+                        <p class="rad-poruka">Add society members and historical authors. Enter the name as it appears in the papers, e.g. “I. Ivić”. Papers are not changed.</p>
                         <ul id="radovi-osobe-popis"></ul>
                         <form id="radovi-osobe-form">
-                            <label for="radovi-osoba-ime">Member name</label>
+                            <label for="radovi-osoba-ime">Name</label>
                             <div class="rad-admin-red">
                                 <input type="text" id="radovi-osoba-ime" class="form-input" maxlength="80" required
                                     list="radovi-autori" autocomplete="off">
                                 <datalist id="radovi-autori"></datalist>
                                 <button type="submit" class="btn btn--primary">Add person</button>
                             </div>
+                            <label class="rad-kvacica"><input type="checkbox" id="radovi-osoba-povijesna"> Historical author (separate group in the filter)</label>
                             <p id="radovi-osobe-poruka" role="status"></p>
                         </form>
                     </div>
@@ -206,6 +207,8 @@
                     <div class="rad-izbor" id="radovi-vrste" role="group" aria-labelledby="rad-vrste-naziv"></div>
                     <span id="rad-osobe-naziv">Members</span>
                     <div class="rad-izbor" id="radovi-osobe" role="group" aria-labelledby="rad-osobe-naziv"></div>
+                    <span id="rad-povijesni-naziv" hidden>Historical authors</span>
+                    <div class="rad-izbor" id="radovi-povijesni" role="group" aria-labelledby="rad-povijesni-naziv" hidden></div>
                 </div>
 
                 <div class="rad-stanje">
@@ -216,6 +219,13 @@
                 <div id="radovi-list">
                     <p class="rad-poruka">Loading papers…</p>
                 </div>
+
+                <aside class="rad-napomena" aria-labelledby="rad-napomena-naslov">
+                    <h2 id="rad-napomena-naslov">About this list and copyright</h2>
+                    <p>This list is for information only. It brings together papers connected with the Pula observatory, from the former Hydrographic Office of the Austro-Hungarian Navy to the present day, and papers by members of the Astronomical Society "Istra" Pula.</p>
+                    <p>The Society does not republish these papers. It links to the publishers, databases and digital archives where they are available, and is not responsible for the content, availability or terms of use of those sites. The exception is papers marked "PDF", which are stored on this site.</p>
+                    <p>Copyright and related rights in the papers belong to their authors, publishers or other rights holders. Inclusion in the list transfers no rights and does not imply that the authors or publishers are affiliated with the Society. If you hold rights in a paper and want an entry corrected or removed, write to <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>.</p>
+                </aside>
 
             </div>
         </section>
