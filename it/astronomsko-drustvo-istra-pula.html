@@ -69,6 +69,38 @@
       padding: 2rem;
       background: rgba(0, 0, 0, 0.75);
     }
+
+    .image-card {
+      cursor: zoom-in;
+    }
+
+    .image-card:focus-visible,
+    .copy-btn:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 3px;
+    }
+
+    /* Izvorne slike su široke samo oko 250 px, pa se u lightboxu povećavaju */
+    .lightbox__image {
+      width: min(90vw, 600px);
+    }
+
+    .copy-btn {
+      margin: 0.2rem 0 0.2rem 0.5rem;
+      padding: 0.2rem 0.7rem;
+      font: inherit;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-primary);
+    }
   </style>
     <!-- SEO -->
     <link rel="canonical" href="https://adip.hr/it/astronomsko-drustvo-istra-pula.html">
@@ -261,11 +293,11 @@
             <br><br>
 
 
-            <b>OIB (codice fiscale):</b> 06977689451<br>
-            <b>MB (numero di registrazione):</b> 3232883<br>
-            <b>Numero di registro dell'associazione:</b> 18000627<br>
-            <b>Conto corrente:</b> OTP banka d.o.o. Zadar: 2407000-1118025486<br>
-            <b>IBAN:</b> HR4124070001118025486<br>
+            <b>OIB (codice fiscale):</b> <span data-copy="OIB (codice fiscale)">06977689451</span><br>
+            <b>MB (numero di registrazione):</b> <span data-copy="MB (numero di registrazione)">3232883</span><br>
+            <b>Numero di registro dell'associazione:</b> <span data-copy="Numero di registro dell'associazione">18000627</span><br>
+            <b>Conto corrente:</b> OTP banka d.o.o. Zadar: <span data-copy="Conto corrente">2407000-1118025486</span><br>
+            <b>IBAN:</b> <span data-copy="IBAN">HR4124070001118025486</span><br>
 
           </p>
 
@@ -310,7 +342,7 @@
   </div>
 
   <script src="../js/main.js?v=20261122c"></script>
-  <!-- <script src="../js/astronomsko-drustvo-istra-pula.js"></script> -->
+  <script src="../js/astronomsko-drustvo-istra-pula.js?v=20261227"></script>
 </body>
 
 </html>
