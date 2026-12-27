@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Radovi - Astronomsko društvo "Istra" Pula</title>
     <link rel="icon" href="sites/all/themes/black_hole/logo.png" type="image/png">
-    <link rel="stylesheet" href="css/modern.css?v=20261220">
+    <link rel="stylesheet" href="css/modern.css?v=20261227">
+    <link rel="stylesheet" href="css/downloads.css?v=20261208">
+    <link rel="stylesheet" href="css/radovi.css?v=20261227">
     <style>
         /* Specific styles for upload form */
         .admin-panel {
@@ -110,7 +112,7 @@
         </div>
     </header>
 
-    <div class="content" style="padding-top: 100px;">
+    <div class="content rad-stranica">
         <section class="section">
             <div class="container">
                 <div class="section__header">
@@ -139,135 +141,101 @@
                                 <input type="number" name="year" value="2024" required>
                             </div>
                             <div class="form-group">
+                                <label for="rad-vrsta">Vrsta rada</label>
+                                <select name="vrsta" id="rad-vrsta" required>
+                                    <option value="">Odaberite vrstu</option>
+                                    <option value="znanstveni">Znanstveni rad</option>
+                                    <option value="natjecateljski">Natjecateljski rad</option>
+                                    <option value="strucni">Stručni rad</option>
+                                    <option value="ostalo">Ostalo</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid--2">
+                            <div class="form-group">
                                 <label>Tip unosa</label>
                                 <select name="type" id="upload-type-select">
                                     <option value="link">Web Poveznica</option>
                                     <option value="pdf">PDF Datoteka</option>
                                 </select>
                             </div>
+                            <div class="form-group" id="link-input-group">
+                                <label>Poveznica (URL)</label>
+                                <input type="url" name="link" placeholder="https://...">
+                            </div>
+
+                            <div class="form-group hidden" id="file-input-group">
+                                <label>PDF Datoteka</label>
+                                <input type="file" name="file" accept="application/pdf">
+                                <p class="rad-poruka" id="rad-pdf-napomena" hidden>Ako ne odaberete novu datoteku, ostaje postojeći PDF.</p>
+                            </div>
                         </div>
-
-                        <div class="form-group" id="link-input-group">
-                            <label>Poveznica (URL)</label>
-                            <input type="url" name="link" placeholder="https://...">
-                        </div>
-
-                        <div class="form-group hidden" id="file-input-group">
-                            <label>PDF Datoteka</label>
-                            <input type="file" name="file" accept="application/pdf">
-                        </div>
-
-
 
                         <button type="submit" class="btn btn--primary">Dodaj Rad</button>
                         <p id="radovi-message" style="margin-top: 0.5rem; font-weight: bold;"></p>
                     </form>
-                </div>
 
-                <!-- Main Layout with Sidebar -->
-                <style>
-                    .radovi-layout {
-                        display: grid;
-                        grid-template-columns: 250px 1fr;
-                        gap: 2rem;
-                        align-items: start;
-                    }
-
-                    @media (max-width: 768px) {
-                        .radovi-layout {
-                            grid-template-columns: 1fr;
-                        }
-                    }
-
-                    .radovi-sidebar {
-                        background: rgba(0, 0, 0, 0.2);
-                        padding: 1.5rem;
-                        border-radius: var(--radius-md);
-                        border: 1px solid var(--border-glass);
-                    }
-
-                    .filter-group {
-                        margin-bottom: 1.5rem;
-                    }
-
-                    .filter-group label {
-                        display: block;
-                        margin-bottom: 0.5rem;
-                        font-weight: bold;
-                        color: var(--text-primary);
-                    }
-
-                    .filter-group select {
-                        width: 100%;
-                        padding: 0.5rem;
-                        background: rgba(0, 0, 0, 0.3);
-                        border: 1px solid var(--border-glass);
-                        color: var(--text-primary);
-                        border-radius: var(--radius-sm);
-                    }
-
-                    .checkbox-group div {
-                        margin-bottom: 0.5rem;
-                    }
-
-                    .checkbox-group input {
-                        margin-right: 0.5rem;
-                    }
-                </style>
-
-                <div class="radovi-layout">
-                    <!-- Sidebar -->
-                    <aside class="radovi-sidebar">
-                        <h3
-                            style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.5rem;">
-                            Filteri</h3>
-
-                        <!-- Year Filter -->
-                        <div class="filter-group">
-                            <label for="filter-year">Godina</label>
-                            <select id="filter-year">
-                                <option value="">Sve godine</option>
-                                <!-- Populated by JS -->
-                            </select>
-                        </div>
-
-                        <!-- Author Filter -->
-                        <div class="filter-group">
-                            <label>Autori</label>
-                            <div class="checkbox-group">
-                                <div><input type="checkbox" class="filter-author" value="D. Šegon"> D. Šegon</div>
-                                <div><input type="checkbox" class="filter-author" value="M. Šegon"> M. Šegon</div>
-                                <div><input type="checkbox" class="filter-author" value="J. Palisa"> J. Palisa</div>
-                                <div><input type="checkbox" class="filter-author" value="A. Perkov"> A. Perkov</div>
-                                <div><input type="checkbox" class="filter-author" value="I. Vrsaljko"> I. Vrsaljko</div>
-                                <div><input type="checkbox" class="filter-author" value="S. Baressi Šegota"> S. Baressi Šegota</div>
+                    <div class="rad-admin-osobe">
+                        <h3>Osobe za filtriranje</h3>
+                        <p class="rad-poruka">Ovdje dodajte članove društva i povijesne autore. Ime upišite kako stoji u radovima, npr. „I. Ivić”. Radovi se ovime ne mijenjaju.</p>
+                        <ul id="radovi-osobe-popis"></ul>
+                        <form id="radovi-osobe-form">
+                            <label for="radovi-osoba-ime">Ime osobe</label>
+                            <div class="rad-admin-red">
+                                <input type="text" id="radovi-osoba-ime" class="form-input" maxlength="80" required
+                                    list="radovi-autori" autocomplete="off">
+                                <datalist id="radovi-autori"></datalist>
+                                <button type="submit" class="btn btn--primary">Dodaj osobu</button>
                             </div>
-                        </div>
-
-                        <button id="reset-filters" class="btn btn--secondary"
-                            style="width: 100%; font-size: 0.9rem;">Poništi filtre</button>
-                    </aside>
-
-                    <!-- Main Content -->
-                    <div class="radovi-content">
-                        <!-- Search Bar -->
-                        <div class="search-container" style="margin-bottom: 1.5rem;">
-                            <input type="text" id="radovi-search" class="form-input"
-                                placeholder="Pretraži radove po naslovu, autorima ili godini..."
-                                style="width: 100%; padding: 1rem; font-size: 1rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: var(--radius-md); color: var(--text-primary);">
-                        </div>
-
-                        <!-- List -->
-                        <div class="grid grid--2" id="radovi-list">
-                            <!-- Loaded via JS -->
-                            <p style="color: var(--text-secondary);">Učitavanje radova...</p>
-                        </div>
+                            <label class="rad-kvacica"><input type="checkbox" id="radovi-osoba-povijesna"> Povijesni autor (zasebna skupina u filtru)</label>
+                            <p id="radovi-osobe-poruka" role="status"></p>
+                        </form>
                     </div>
                 </div>
+
+                <div class="dl-search" role="search">
+                    <svg class="ikona" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="radovi-search" class="dl-search-input" placeholder="Pretraži po naslovu, autoru ili godini…"
+                        aria-label="Pretraži radove" autocomplete="off" spellcheck="false">
+                </div>
+
+                <div class="rad-godine" id="radovi-godine" role="group" aria-label="Broj radova po godini"></div>
+
+                <div class="rad-filteri">
+                    <span id="rad-vrste-naziv">Vrsta rada</span>
+                    <div class="rad-izbor" id="radovi-vrste" role="group" aria-labelledby="rad-vrste-naziv"></div>
+                    <span id="rad-osobe-naziv">Članovi</span>
+                    <div class="rad-izbor" id="radovi-osobe" role="group" aria-labelledby="rad-osobe-naziv"></div>
+                    <span id="rad-povijesni-naziv" hidden>Povijesni autori</span>
+                    <div class="rad-izbor" id="radovi-povijesni" role="group" aria-labelledby="rad-povijesni-naziv" hidden></div>
+                </div>
+
+                <div class="rad-stanje">
+                    <p id="radovi-count" aria-live="polite"></p>
+                    <button type="button" id="reset-filters" class="btn btn--secondary btn--sm" hidden>Poništi filtre</button>
+                </div>
+
+                <div id="radovi-list">
+                    <p class="rad-poruka">Učitavanje radova…</p>
+                </div>
+
+                <aside class="rad-napomena" aria-labelledby="rad-napomena-naslov">
+                    <h2 id="rad-napomena-naslov">O popisu i autorskim pravima</h2>
+                    <p>Ovaj je popis informativan. Okuplja radove povezane s pulskom zvjezdarnicom, od nekadašnjeg Hidrografskog zavoda ratne mornarice do danas, te radove članova Astronomskog društva „Istra” Pula.</p>
+                    <p>Društvo ove radove ne objavljuje ponovno, nego upućuje na stranice izdavača, baza podataka i digitalnih arhiva na kojima su dostupni. Za sadržaj, dostupnost i uvjete korištenja tih stranica Društvo ne odgovara. Iznimka su radovi s oznakom „PDF”, koji su pohranjeni na ovoj stranici.</p>
+                    <p>Autorska i srodna prava na radove pripadaju njihovim autorima, izdavačima ili drugim nositeljima prava. Uvrštenje na popis ne prenosi nikakva prava i ne znači da su autori ili izdavači povezani s Društvom. Ako ste nositelj prava i želite ispravak ili uklanjanje zapisa, javite se na <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>.</p>
+                </aside>
 
             </div>
         </section>
     </div>
+
+    <!-- Uređivanje: radovi.js ovamo privremeno premješta obrazac za novi rad -->
+    <dialog class="rad-dijalog" id="rad-dijalog" aria-labelledby="rad-dijalog-naslov">
+        <h2 id="rad-dijalog-naslov">Uredi rad</h2>
+        <button type="button" class="btn btn--secondary" id="rad-odustani">Odustani</button>
+    </dialog>
 
     <!-- Footer -->
     <footer class="footer">
@@ -303,38 +271,8 @@
     </div>
   </div>
 
-    <script src="js/main.js?v=20261122c"></script>
-    <script>
-        // Toggle inputs based on type
-        const typeSelect = document.getElementById('upload-type-select');
-        const linkGroup = document.getElementById('link-input-group');
-        const fileGroup = document.getElementById('file-input-group');
-
-        if (typeSelect) {
-            typeSelect.addEventListener('change', () => {
-                if (typeSelect.value === 'pdf') {
-                    linkGroup.classList.add('hidden');
-                    fileGroup.classList.remove('hidden');
-                    fileGroup.querySelector('input').required = true;
-                    linkGroup.querySelector('input').required = false;
-                } else {
-                    linkGroup.classList.remove('hidden');
-                    fileGroup.classList.add('hidden');
-                    fileGroup.querySelector('input').required = false;
-                    linkGroup.querySelector('input').required = true;
-                }
-            });
-        }
-
-        // Check login status to show/hide admin panel
-        document.addEventListener('DOMContentLoaded', () => {
-            const token = localStorage.getItem('adip_token');
-            const adminPanel = document.getElementById('radovi-admin-panel');
-            if (token && adminPanel) {
-                adminPanel.classList.remove('hidden');
-            }
-        });
-    </script>
+    <script src="js/main.js?v=20261227"></script>
+    <script src="js/radovi.js?v=20261227"></script>
 </body>
 
 </html>

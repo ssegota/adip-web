@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pubblicazioni - Società Astronomica "Istra" Pola</title>
     <link rel="icon" href="../sites/all/themes/black_hole/logo.png" type="image/png">
-    <link rel="stylesheet" href="../css/modern.css?v=20261220">
+    <link rel="stylesheet" href="../css/modern.css?v=20261227">
+    <link rel="stylesheet" href="../css/downloads.css?v=20261208">
+    <link rel="stylesheet" href="../css/radovi.css?v=20261227">
     <style>
         /* Specific styles for upload form */
         .admin-panel {
@@ -110,7 +112,7 @@
         </div>
     </header>
 
-    <div class="content" style="padding-top: 100px;">
+    <div class="content rad-stranica">
         <section class="section">
             <div class="container">
                 <div class="section__header">
@@ -139,135 +141,101 @@
                                 <input type="number" name="year" value="2024" required>
                             </div>
                             <div class="form-group">
+                                <label for="rad-vrsta">Tipo di lavoro</label>
+                                <select name="vrsta" id="rad-vrsta" required>
+                                    <option value="">Scegliere il tipo</option>
+                                    <option value="znanstveni">Lavoro scientifico</option>
+                                    <option value="natjecateljski">Lavoro per concorso</option>
+                                    <option value="strucni">Lavoro professionale</option>
+                                    <option value="ostalo">Altro</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid--2">
+                            <div class="form-group">
                                 <label>Tipo di voce</label>
                                 <select name="type" id="upload-type-select">
                                     <option value="link">Link web</option>
                                     <option value="pdf">File PDF</option>
                                 </select>
                             </div>
+                            <div class="form-group" id="link-input-group">
+                                <label>Link (URL)</label>
+                                <input type="url" name="link" placeholder="https://...">
+                            </div>
+
+                            <div class="form-group hidden" id="file-input-group">
+                                <label>File PDF</label>
+                                <input type="file" name="file" accept="application/pdf">
+                                <p class="rad-poruka" id="rad-pdf-napomena" hidden>Se non si sceglie un nuovo file, resta il PDF attuale.</p>
+                            </div>
                         </div>
-
-                        <div class="form-group" id="link-input-group">
-                            <label>Link (URL)</label>
-                            <input type="url" name="link" placeholder="https://...">
-                        </div>
-
-                        <div class="form-group hidden" id="file-input-group">
-                            <label>File PDF</label>
-                            <input type="file" name="file" accept="application/pdf">
-                        </div>
-
-
 
                         <button type="submit" class="btn btn--primary">Aggiungi pubblicazione</button>
                         <p id="radovi-message" style="margin-top: 0.5rem; font-weight: bold;"></p>
                     </form>
-                </div>
 
-                <!-- Main Layout with Sidebar -->
-                <style>
-                    .radovi-layout {
-                        display: grid;
-                        grid-template-columns: 250px 1fr;
-                        gap: 2rem;
-                        align-items: start;
-                    }
-
-                    @media (max-width: 768px) {
-                        .radovi-layout {
-                            grid-template-columns: 1fr;
-                        }
-                    }
-
-                    .radovi-sidebar {
-                        background: rgba(0, 0, 0, 0.2);
-                        padding: 1.5rem;
-                        border-radius: var(--radius-md);
-                        border: 1px solid var(--border-glass);
-                    }
-
-                    .filter-group {
-                        margin-bottom: 1.5rem;
-                    }
-
-                    .filter-group label {
-                        display: block;
-                        margin-bottom: 0.5rem;
-                        font-weight: bold;
-                        color: var(--text-primary);
-                    }
-
-                    .filter-group select {
-                        width: 100%;
-                        padding: 0.5rem;
-                        background: rgba(0, 0, 0, 0.3);
-                        border: 1px solid var(--border-glass);
-                        color: var(--text-primary);
-                        border-radius: var(--radius-sm);
-                    }
-
-                    .checkbox-group div {
-                        margin-bottom: 0.5rem;
-                    }
-
-                    .checkbox-group input {
-                        margin-right: 0.5rem;
-                    }
-                </style>
-
-                <div class="radovi-layout">
-                    <!-- Sidebar -->
-                    <aside class="radovi-sidebar">
-                        <h3
-                            style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.5rem;">
-                            Filtri</h3>
-
-                        <!-- Year Filter -->
-                        <div class="filter-group">
-                            <label for="filter-year">Anno</label>
-                            <select id="filter-year">
-                                <option value="">Tutti gli anni</option>
-                                <!-- Populated by JS -->
-                            </select>
-                        </div>
-
-                        <!-- Author Filter -->
-                        <div class="filter-group">
-                            <label>Autori</label>
-                            <div class="checkbox-group">
-                                <div><input type="checkbox" class="filter-author" value="D. Šegon"> D. Šegon</div>
-                                <div><input type="checkbox" class="filter-author" value="M. Šegon"> M. Šegon</div>
-                                <div><input type="checkbox" class="filter-author" value="J. Palisa"> J. Palisa</div>
-                                <div><input type="checkbox" class="filter-author" value="A. Perkov"> A. Perkov</div>
-                                <div><input type="checkbox" class="filter-author" value="I. Vrsaljko"> I. Vrsaljko</div>
-                                <div><input type="checkbox" class="filter-author" value="S. Baressi Šegota"> S. Baressi Šegota</div>
+                    <div class="rad-admin-osobe">
+                        <h3>Persone nel filtro</h3>
+                        <p class="rad-poruka">Aggiungere i membri della società e gli autori storici. Scrivere il nome come appare nelle pubblicazioni, ad es. «I. Ivić». Le pubblicazioni non vengono modificate.</p>
+                        <ul id="radovi-osobe-popis"></ul>
+                        <form id="radovi-osobe-form">
+                            <label for="radovi-osoba-ime">Nome</label>
+                            <div class="rad-admin-red">
+                                <input type="text" id="radovi-osoba-ime" class="form-input" maxlength="80" required
+                                    list="radovi-autori" autocomplete="off">
+                                <datalist id="radovi-autori"></datalist>
+                                <button type="submit" class="btn btn--primary">Aggiungi persona</button>
                             </div>
-                        </div>
-
-                        <button id="reset-filters" class="btn btn--secondary"
-                            style="width: 100%; font-size: 0.9rem;">Reimposta filtri</button>
-                    </aside>
-
-                    <!-- Main Content -->
-                    <div class="radovi-content">
-                        <!-- Search Bar -->
-                        <div class="search-container" style="margin-bottom: 1.5rem;">
-                            <input type="text" id="radovi-search" class="form-input"
-                                placeholder="Cerca pubblicazioni per titolo, autori o anno..."
-                                style="width: 100%; padding: 1rem; font-size: 1rem; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: var(--radius-md); color: var(--text-primary);">
-                        </div>
-
-                        <!-- List -->
-                        <div class="grid grid--2" id="radovi-list">
-                            <!-- Loaded via JS -->
-                            <p style="color: var(--text-secondary);">Caricamento pubblicazioni...</p>
-                        </div>
+                            <label class="rad-kvacica"><input type="checkbox" id="radovi-osoba-povijesna"> Autore storico (gruppo separato nel filtro)</label>
+                            <p id="radovi-osobe-poruka" role="status"></p>
+                        </form>
                     </div>
                 </div>
+
+                <div class="dl-search" role="search">
+                    <svg class="ikona" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="radovi-search" class="dl-search-input" placeholder="Cerca per titolo, autore o anno…"
+                        aria-label="Cerca pubblicazioni" autocomplete="off" spellcheck="false">
+                </div>
+
+                <div class="rad-godine" id="radovi-godine" role="group" aria-label="Pubblicazioni per anno"></div>
+
+                <div class="rad-filteri">
+                    <span id="rad-vrste-naziv">Tipo di lavoro</span>
+                    <div class="rad-izbor" id="radovi-vrste" role="group" aria-labelledby="rad-vrste-naziv"></div>
+                    <span id="rad-osobe-naziv">Membri</span>
+                    <div class="rad-izbor" id="radovi-osobe" role="group" aria-labelledby="rad-osobe-naziv"></div>
+                    <span id="rad-povijesni-naziv" hidden>Autori storici</span>
+                    <div class="rad-izbor" id="radovi-povijesni" role="group" aria-labelledby="rad-povijesni-naziv" hidden></div>
+                </div>
+
+                <div class="rad-stanje">
+                    <p id="radovi-count" aria-live="polite"></p>
+                    <button type="button" id="reset-filters" class="btn btn--secondary btn--sm" hidden>Azzera filtri</button>
+                </div>
+
+                <div id="radovi-list">
+                    <p class="rad-poruka">Caricamento delle pubblicazioni…</p>
+                </div>
+
+                <aside class="rad-napomena" aria-labelledby="rad-napomena-naslov">
+                    <h2 id="rad-napomena-naslov">Informazioni sull'elenco e sul diritto d'autore</h2>
+                    <p>Questo elenco ha scopo informativo. Raccoglie i lavori legati all'osservatorio di Pola, dall'ex Istituto idrografico della marina austro-ungarica a oggi, e i lavori dei membri della Società Astronomica "Istra" Pola.</p>
+                    <p>La Società non ripubblica questi lavori, ma rimanda ai siti di editori, banche dati e archivi digitali in cui sono disponibili, e non risponde dei contenuti, della disponibilità o delle condizioni d'uso di tali siti. Fanno eccezione i lavori contrassegnati con "PDF", che sono conservati su questo sito.</p>
+                    <p>I diritti d'autore e i diritti connessi appartengono agli autori, agli editori o ad altri titolari. L'inserimento nell'elenco non trasferisce alcun diritto e non implica un legame degli autori o degli editori con la Società. I titolari dei diritti che desiderano la correzione o la rimozione di una voce possono scrivere a <a href="mailto:tajnik@adip.hr">tajnik@adip.hr</a>.</p>
+                </aside>
 
             </div>
         </section>
     </div>
+
+    <!-- Uređivanje: radovi.js ovamo privremeno premješta obrazac za novi rad -->
+    <dialog class="rad-dijalog" id="rad-dijalog" aria-labelledby="rad-dijalog-naslov">
+        <h2 id="rad-dijalog-naslov">Modifica pubblicazione</h2>
+        <button type="button" class="btn btn--secondary" id="rad-odustani">Annulla</button>
+    </dialog>
 
     <!-- Footer -->
     <footer class="footer">
@@ -303,38 +271,8 @@
     </div>
   </div>
 
-    <script src="../js/main.js?v=20261122c"></script>
-    <script>
-        // Toggle inputs based on type
-        const typeSelect = document.getElementById('upload-type-select');
-        const linkGroup = document.getElementById('link-input-group');
-        const fileGroup = document.getElementById('file-input-group');
-
-        if (typeSelect) {
-            typeSelect.addEventListener('change', () => {
-                if (typeSelect.value === 'pdf') {
-                    linkGroup.classList.add('hidden');
-                    fileGroup.classList.remove('hidden');
-                    fileGroup.querySelector('input').required = true;
-                    linkGroup.querySelector('input').required = false;
-                } else {
-                    linkGroup.classList.remove('hidden');
-                    fileGroup.classList.add('hidden');
-                    fileGroup.querySelector('input').required = false;
-                    linkGroup.querySelector('input').required = true;
-                }
-            });
-        }
-
-        // Check login status to show/hide admin panel
-        document.addEventListener('DOMContentLoaded', () => {
-            const token = localStorage.getItem('adip_token');
-            const adminPanel = document.getElementById('radovi-admin-panel');
-            if (token && adminPanel) {
-                adminPanel.classList.remove('hidden');
-            }
-        });
-    </script>
+    <script src="../js/main.js?v=20261227"></script>
+    <script src="../js/radovi.js?v=20261227"></script>
 </body>
 
 </html>

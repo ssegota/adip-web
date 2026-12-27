@@ -1476,14 +1476,6 @@ select {
     color: var(--btn-primary-text);
 }
 
-/* Radovi List View */
-.radovi-item {
-    transition: background 0.2s ease;
-}
-
-.radovi-item:hover {
-    background: rgba(255, 255, 255, 0.05);
-}
 /* =========================================
    Male izmjene (pristupačnost, ispravci) 2026-11
    ========================================= */
