@@ -56,6 +56,7 @@
     'sunce-card':    { ik: 'sun',       kat: 'nebo',    kw: 'sunceva aktivnost pjege bljesak kp polarna svjetlost geomagnetska oluja solar activity flare sunspots aurora attivita solare macchie aurora' },
     'sat-card':      { ik: 'satellite', kat: 'nebo',    kw: 'sateliti iss prolazi svemirska postaja satellites passes space station satelliti passaggi stazione spaziale' },
     'gmn-card':      { ik: 'camera',    kat: 'nebo',    kw: 'gmn meteori kamera global meteor network meteors camera meteore' },
+    'carmelo-card':  { ik: 'activity',  kat: 'nebo',    kw: 'carmelo meteori radio antena odjeci meteors echoes antenna meteore echi rijeka' },
     'oprema-card':   { ik: 'calculator', kat: 'alati',  kw: 'kalkulator oprema teleskop okular povecanje vidno polje calculator equipment telescope eyepiece magnification field of view calcolatore telescopio oculare ingrandimento' },
     'knjige-card':   { ik: 'book-open', kat: 'alati',   kw: 'knjige knjiznica katalog posudba books library catalogue libri biblioteca catalogo' },
     'kalendar-card': { ik: 'calendar-days', kat: 'alati', kw: 'kalendar dogadanja aktivnosti termini calendar events activities calendario eventi attivita' },

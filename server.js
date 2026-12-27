@@ -1105,6 +1105,7 @@ app.post('/api/downloads/:id/thumbnail', (req, res) => {
 // Start Server
 require('./tecaj/server/tecaj-api')(app);
 require('./senzori/server/senzori-api')(app);
+require('./lib/carmelo')(app);
 
 // Nepostojeća adresa: stranica 404 u stilu weba (na jeziku iz putanje), API dobiva JSON
 app.use((req, res) => {
