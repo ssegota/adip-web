@@ -101,7 +101,7 @@ function crtajKontrole() {
     document.getElementById('radovi-godine').innerHTML = razdoblja.map(r => {
         const od = r[0], doG = r[r.length - 1];
         return `<div class="rad-razdoblje" style="flex-grow:${r.length}"><div class="rad-stupci">${r.map(g => `
-            <button type="button" class="rad-stupac" data-godina="${g}" aria-pressed="false" title="${g}: ${radTekst.radova(po.get(g))}" aria-label="${g}: ${radTekst.radova(po.get(g))}"><span style="height:${po.get(g) / max * 100}%"><i></i></span></button>`).join('')}</div>
+            <button type="button" class="rad-stupac" data-godina="${g}" aria-pressed="false"><span style="height:${po.get(g) / max * 100}%"><i></i></span></button>`).join('')}</div>
             <div class="rad-raspon"><span>${od}</span>${doG !== od ? `<span>${doG}</span>` : ''}</div></div>`;
     }).join('');
 
@@ -139,6 +139,8 @@ function primijeniFiltre() {
         const n = bezGodine.filter(r => String(r.year) === g).length;
         b.querySelector('i').style.height = n / sve * 100 + '%';
         b.setAttribute('aria-pressed', g === godina);
+        // Isti tekst čita čitač zaslona i prikazuje oblačić (CSS)
+        b.setAttribute('aria-label', `${g}: ${n === sve ? '' : n + ' / '}${radTekst.radova(sve)}`);
         b.classList.toggle('rad-stupac--izvan', !!godina && g !== godina);
     });
     document.querySelectorAll('.rad-gumb[data-ime]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ime === radOsoba));
