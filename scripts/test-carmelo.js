@@ -17,5 +17,6 @@ assert.deepStrictEqual(procitaj(stranica('AAD - Rijeka (CRO)')), [[sad - 2000, -
 assert.throws(() => procitaj(stranica('Budrio BO (ITA)')), /druge postaje/);
 assert.strictEqual(procitaj(stranica('AAD - Rijeka (CRO)', [NaN, sad])).length, 1);
 assert.throws(() => procitaj(stranica('AAD - Rijeka (CRO)', [0, 1e300])), /ispravnih/);
+assert.throws(() => procitaj(stranica('AAD - Rijeka (CRO)', Array(9000).fill(sad))), /Neispravan stupac/);
 assert.throws(() => procitaj('<html></html>'), /nema grafova/);
 console.log('OK');
