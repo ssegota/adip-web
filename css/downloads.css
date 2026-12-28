@@ -347,6 +347,7 @@
 .pdf-dl svg { width: 1.05rem; height: 1.05rem; }
 
 .pdf-pages {
+  position: relative;   /* offsetTop stranica računa se odavde */
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -356,6 +357,7 @@
 }
 .pdf-pages:focus { outline: none; }
 .pdf-page {
+  position: relative;
   width: calc(var(--pdf-z, 1) * 100%);
   margin: 0 auto 1rem;
   background: rgba(255, 255, 255, 0.05);
@@ -366,6 +368,9 @@
 .pdf-page:not(.is-loaded) { animation: pdf-ceka 1.4s ease-in-out infinite; }
 @keyframes pdf-ceka { 50% { background: rgba(255, 255, 255, 0.1); } }
 .pdf-page canvas { display: block; width: 100%; height: 100%; }
+.pdf-veza { position: absolute; border-radius: 2px; }
+.pdf-veza:hover { background: rgba(0, 120, 255, 0.15); }
+.pdf-veza:focus-visible { outline: 2px solid #0078ff; }
 .pdf-pages iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 4px; }
 
 @media (max-width: 600px) {

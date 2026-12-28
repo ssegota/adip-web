@@ -797,4 +797,48 @@ async function iscrtajPdfStranicu(doc, el, citac) {
     el.style.aspectRatio = vp1.width + ' / ' + vp1.height;
     el.replaceChildren(canvas);
     el.classList.add('is-loaded');
+    const veze = await page.getAnnotations();
+    if (pdfCitac === citac && canvas.isConnected) el.append(...pdfPoveznice(doc, el, vp1, veze));
+}
+
+/* Poveznice iz PDF-a kao prozirni <a> preko iscrtane stranice (postoci, pa prate zoom).
+ * a.url je pdf.js već provjerio (http, https, mailto...); neispravne adrese su samo u unsafeUrl. */
+function pdfPoveznice(doc, el, vp, veze) {
+    return veze.filter(v => v.subtype === 'Link' && (v.url || v.dest)).map(v => {
+        const [x1, y1] = vp.convertToViewportPoint(v.rect[0], v.rect[1]);
+        const [x2, y2] = vp.convertToViewportPoint(v.rect[2], v.rect[3]);
+        const a = document.createElement('a');
+        a.className = 'pdf-veza';
+        a.style.left = Math.min(x1, x2) / vp.width * 100 + '%';
+        a.style.top = Math.min(y1, y2) / vp.height * 100 + '%';
+        a.style.width = Math.abs(x2 - x1) / vp.width * 100 + '%';
+        a.style.height = Math.abs(y2 - y1) / vp.height * 100 + '%';
+        if (v.url) {
+            a.href = v.url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.setAttribute('aria-label', v.url);
+        } else {
+            a.href = '#';
+            a.setAttribute('aria-label', tr({ hr: 'Poveznica unutar dokumenta', en: 'Link within the document', it: 'Collegamento interno al documento' }));
+            a.addEventListener('click', e => {
+                e.preventDefault();
+                idiNaOdrediste(doc, el.parentNode, v.dest).catch(err => console.warn('[ADIP preuzimanja] Poveznica u PDF-u:', err && err.message));
+            });
+        }
+        return a;
+    });
+}
+
+async function idiNaOdrediste(doc, stranice, dest) {
+    const d = typeof dest === 'string' ? await doc.getDestination(dest) : dest;
+    if (!d) return;
+    const n = typeof d[0] === 'number' ? d[0] : await doc.getPageIndex(d[0]);
+    const cilj = stranice.children[n];
+    if (!cilj) return;
+    const vp = (await doc.getPage(n + 1)).getViewport({ scale: 1 });
+    const y = { XYZ: d[3], FitH: d[2], FitBH: d[2], FitR: d[5] }[d[1].name];   // visina na stranici; inače vrh
+    const udio = typeof y === 'number' ? Math.max(0, vp.convertToViewportPoint(0, y)[1] / vp.height) : 0;
+    stranice.scrollTop = cilj.offsetTop + udio * cilj.clientHeight - 12;
+    stranice.focus({ preventScroll: true });
 }
