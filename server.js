@@ -901,6 +901,29 @@ const downloadsUpload = multer({
     }
 });
 
+// Podaci o učitanoj datoteci (novi unos i zamjena). multer ime čita kao latin1, pa se vraća u UTF-8.
+function podaciDatoteke(file) {
+    return {
+        fileName: Buffer.from(file.originalname, 'latin1').toString('utf8'),
+        filePath: 'downloads-files/' + file.filename,
+        fileSize: (file.size / 1024 / 1024).toFixed(2) + ' MB',
+        fileType: path.extname(file.filename).substring(1).toLowerCase()
+    };
+}
+
+// Briše datoteku i njezinu sličicu; neuspjeh se samo zapiše (dev vs prod putanje)
+function obrisiDatoteke({ filePath, thumbnailPath }) {
+    const putanje = [filePath];
+    if ((thumbnailPath || '').startsWith('downloads-files/thumbnails/')) putanje.push(thumbnailPath);
+    putanje.forEach(p => {
+        try {
+            fs.rmSync(path.join(__dirname, p), { force: true });
+        } catch (e) {
+            console.error('Error deleting physical file:', e);
+        }
+    });
+}
+
 // Get all downloads
 app.get('/api/downloads', (req, res) => {
     fs.readFile(DOWNLOADS_FILE, 'utf8', (err, data) => {
@@ -964,15 +987,13 @@ app.post('/api/downloads/upload', downloadsUpload.single('file'), async (req, re
         }
     }
 
+    const datoteka = podaciDatoteke(req.file);
     const newFile = {
         id: Date.now(),
-        title: title || req.file.originalname,
+        title: title || datoteka.fileName,
         description: description || '',
-        fileName: req.file.originalname,
-        filePath: 'downloads-files/' + req.file.filename,
+        ...datoteka,
         thumbnailPath: thumbnailPath, // New field for thumbnail
-        fileSize: (req.file.size / 1024 / 1024).toFixed(2) + ' MB',
-        fileType: fileExt,
         dateAdded: new Date().toLocaleDateString('hr-HR'),
         uploadDateIso: new Date().toISOString()
     };
@@ -995,6 +1016,33 @@ app.post('/api/downloads/upload', downloadsUpload.single('file'), async (req, re
             res.json({ success: true, file: newFile });
         });
     });
+});
+
+// Uredi naslov, opis i prijevode; nova datoteka je neobavezna i zamjenjuje staru.
+// Id ostaje isti, pa poveznice »Podijeli« i dalje rade. Sličicu novog PDF-a šalje preglednik.
+app.put('/api/downloads/:id', downloadsUpload.single('file'), (req, res) => {
+    const odbij = status => {
+        if (req.file) fs.unlink(req.file.path, () => {});
+        res.status(status).json({ success: false });
+    };
+    const { title, description } = req.body || {};
+    if (typeof title !== 'string' || !title.trim()) return odbij(400);
+    try {
+        const downloads = JSON.parse(fs.readFileSync(DOWNLOADS_FILE, 'utf8'));
+        const entry = downloads.find(f => f.id === Number(req.params.id));
+        if (!entry) return odbij(404);
+        const stara = { ...entry };
+        entry.title = title.trim();
+        if (typeof description === 'string') entry.description = description.trim();
+        applyTranslations(entry, req.body, DOWNLOAD_TRANSLATIONS);
+        if (req.file) Object.assign(entry, podaciDatoteke(req.file), { thumbnailPath: '' });
+        fs.writeFileSync(DOWNLOADS_FILE, JSON.stringify(downloads, null, 2));
+        if (req.file) obrisiDatoteke(stara);
+        res.json({ success: true, file: entry });
+    } catch (e) {
+        console.error('Error updating download:', e);
+        odbij(500);
+    }
 });
 
 // Delete Download
@@ -1027,26 +1075,7 @@ app.delete('/api/downloads/:id', (req, res) => {
                 return res.status(500).send('Error writing data');
             }
 
-            // Allow file deletion fail safely (dev vs prod paths)
-            try {
-                const filePath = path.join(__dirname, fileToDelete.filePath);
-                if (fs.existsSync(filePath)) {
-                    fs.unlinkSync(filePath);
-                }
-            } catch (e) {
-                console.error("Error deleting physical file:", e);
-            }
-            // ...i njezinu sličicu
-            try {
-                const thumb = fileToDelete.thumbnailPath || '';
-                if (thumb.startsWith('downloads-files/thumbnails/')) {
-                    const thumbPath = path.join(__dirname, thumb);
-                    if (fs.existsSync(thumbPath)) fs.unlinkSync(thumbPath);
-                }
-            } catch (e) {
-                console.error("Error deleting thumbnail:", e);
-            }
-
+            obrisiDatoteke(fileToDelete);
             res.json({ success: true });
         });
     });

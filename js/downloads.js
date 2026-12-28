@@ -1,6 +1,6 @@
 /* =====================================================================
  *  Preuzimanja - popis datoteka (/api/downloads), sličice, pretraga,
- *  pregled i admin upload/brisanje.
+ *  pregled i admin upload/uređivanje/brisanje.
  *
  *  Sličice:
  *   - slike (jpg/png/...) prikazuju same sebe,
@@ -275,6 +275,7 @@ function lijenoUcitaj(thumb, fn) {
  * ===================================================================== */
 
 let allDownloads = [];
+let dlUredi = null;   // datoteka koja se uređuje; null = obrazac dodaje novu
 let dlSearchBound = false;
 let dlShared = new URLSearchParams(location.search).get('datoteka'); // id iz poveznice »Podijeli«
 
@@ -414,7 +415,16 @@ function renderDownloads(files, searching) {
             del.innerHTML = dlIkona('trash');
             del.addEventListener('click', e => deleteDownload(e, file.id));
             del.addEventListener('keydown', e => e.stopPropagation());
-            card.appendChild(del);
+            const uredi = document.createElement('button');
+            uredi.type = 'button';
+            uredi.className = 'dl-delete dl-edit';
+            uredi.dataset.uredi = file.id;
+            uredi.title = tr({ hr: 'Uredi', en: 'Edit', it: 'Modifica' });
+            uredi.setAttribute('aria-label', uredi.title + ': ' + file.title);
+            uredi.innerHTML = dlIkona('pencil');
+            uredi.addEventListener('click', e => { e.stopPropagation(); otvoriUredi(file); });
+            uredi.addEventListener('keydown', e => e.stopPropagation());
+            card.append(uredi, del);
         }
 
         card.addEventListener('click', () => openPreview(file));
@@ -460,26 +470,31 @@ function initDownloadsAdmin() {
             const desc = document.getElementById('file-desc').value;
             const fileInput = document.getElementById('file-input');
             const msg = document.getElementById('upload-msg');
+            const gumb = e.target.querySelector('[type="submit"]');
 
-            if (fileInput.files.length === 0) return;
+            if (!dlUredi && fileInput.files.length === 0) return;
 
             const formData = new FormData();
             formData.append('title', title);
             formData.append('description', desc);
             ['title_en', 'description_en', 'title_it', 'description_it'].forEach(key => {
                 const el = document.getElementById('file-' + key);
-                if (el && el.value.trim()) formData.append(key, el.value);
+                if (el) formData.append(key, el.value.trim());   // prazno briše prijevod
             });
-            formData.append('file', fileInput.files[0]);
+            if (fileInput.files.length) formData.append('file', fileInput.files[0]);
 
+            gumb.disabled = true;
             try {
                 msg.textContent = 'Uploading...';
-                const response = await fetch('/api/downloads/upload', {
-                    method: 'POST',
+                const response = await fetch(dlUredi ? '/api/downloads/' + dlUredi.id : '/api/downloads/upload', {
+                    method: dlUredi ? 'PUT' : 'POST',
                     body: formData
                 });
 
-                if (response.ok) {
+                if (response.ok && dlUredi) {
+                    await loadDownloads();
+                    document.getElementById('dl-dijalog').close();
+                } else if (response.ok) {
                     msg.textContent = dt('uploadSuccess');
                     msg.style.color = 'green';
                     e.target.reset();
@@ -492,8 +507,69 @@ function initDownloadsAdmin() {
                 msg.textContent = dt('uploadError');
                 msg.style.color = 'red';
             }
+            gumb.disabled = false;
         });
     }
+}
+
+/* Uređivanje: isti obrazac kao za upload, premješten u dijalog i popunjen podacima datoteke. */
+function dlDijalog() {
+    let d = document.getElementById('dl-dijalog');
+    if (d) return d;
+    d = document.createElement('dialog');
+    d.id = 'dl-dijalog';
+    d.className = 'dl-dijalog';
+    d.setAttribute('aria-labelledby', 'dl-dijalog-naslov');
+    d.innerHTML = `
+        <h2 id="dl-dijalog-naslov">${tr({ hr: 'Uredi datoteku', en: 'Edit file', it: 'Modifica file' })}</h2>
+        <button type="button" class="btn btn--secondary">${tr({ hr: 'Odustani', en: 'Cancel', it: 'Annulla' })}</button>`;
+    d.querySelector('button').addEventListener('click', () => d.close());
+    d.addEventListener('close', zatvoriUredi);
+    document.body.appendChild(d);
+    return d;
+}
+
+function otvoriUredi(file) {
+    const forma = document.getElementById('download-upload-form');
+    const dijalog = dlDijalog();
+    const input = document.getElementById('file-input');
+    const gumb = forma.querySelector('[type="submit"]');
+    const oznaka = input.parentNode.querySelector('.form-label');
+    dlUredi = file;
+    forma.reset();
+    document.getElementById('upload-msg').textContent = '';
+    document.getElementById('file-title').value = file.title || '';
+    document.getElementById('file-desc').value = file.description || '';
+    ['title_en', 'description_en', 'title_it', 'description_it'].forEach(k => {
+        document.getElementById('file-' + k).value = file[k] || '';
+    });
+    forma.querySelector('.form-translations').open = true;
+    input.required = false;
+    oznaka.dataset.novi = oznaka.textContent;
+    oznaka.textContent = tr({ hr: 'Nova datoteka (neobavezno). Sada: ', en: 'New file (optional). Current: ', it: 'Nuovo file (facoltativo). Attuale: ' }) + file.fileName;
+    gumb.dataset.novi = gumb.textContent;
+    gumb.textContent = tr({ hr: 'Spremi', en: 'Save', it: 'Salva' });
+    dijalog.querySelector('h2').after(forma);
+    dijalog.showModal();
+}
+
+// Na zatvaranje dijaloga (spremljeno, odustani ili Esc) obrazac se vraća na mjesto
+function zatvoriUredi() {
+    const forma = document.getElementById('download-upload-form');
+    const input = document.getElementById('file-input');
+    const gumb = forma.querySelector('[type="submit"]');
+    const oznaka = input.parentNode.querySelector('.form-label');
+    const id = dlUredi.id;
+    dlUredi = null;
+    forma.reset();
+    forma.querySelector('.form-translations').open = false;
+    document.getElementById('upload-msg').textContent = '';
+    input.required = true;
+    oznaka.textContent = oznaka.dataset.novi;
+    gumb.textContent = gumb.dataset.novi;
+    document.querySelector('#admin-download-panel h3').after(forma);
+    const uredi = document.querySelector(`[data-uredi="${id}"]`);
+    if (uredi) uredi.closest('.dl-card').focus({ preventScroll: true });   // sam gumb je skriven dok kartica nema fokus
 }
 
 async function deleteDownload(event, id) {
