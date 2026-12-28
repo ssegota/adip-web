@@ -262,8 +262,16 @@
   border-radius: 50%;
   cursor: pointer;
 }
+.dl-edit { right: 2.9rem; color: #0a0a0f; background: rgba(0, 212, 255, 0.95); }
+@media (hover: none) { .dl-delete { display: inline-flex; } }
 .dl-card:hover .dl-delete,
 .dl-card:focus-within .dl-delete { display: inline-flex; }
+
+/* --- Uređivanje (dijalog, isti izgled kao na stranici Radovi) --------- */
+.dl-dijalog { width: min(760px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; overflow: auto; padding: 1.5rem; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-md); }
+.dl-dijalog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.dl-dijalog h2 { margin: 0 0 1rem; font-size: 1.5rem; }
+.dl-dijalog > .btn { margin-top: 0.75rem; }
 
 /* --- Pregled (modal) ------------------------------------------------- */
 .preview-modal-content {

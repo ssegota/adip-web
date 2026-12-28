@@ -217,6 +217,33 @@ async function main() {
             fd3.append('file', new Blob([Buffer.from('<script>alert(1)</script>')], { type: 'text/html' }), 'x.html');
             const r4 = await req('POST', '/api/downloads/upload', { cookie, body: fd3 });
             check('HTML u preuzimanja -> 400', r4.status === 400, r4.status);
+
+            // Uređivanje preuzimanja: tekst bez datoteke, zamjena datoteke, odbijanje, brisanje
+            const obrazac = (polja, ime, sadrzaj) => {
+                const f = new FormData();
+                Object.entries(polja).forEach(([k, v]) => f.append(k, v));
+                if (ime) f.append('file', new Blob([sadrzaj]), ime);
+                return f;
+            };
+            const postoji = p => fs.existsSync(path.join(ROOT, p));
+            const d1 = (await req('POST', '/api/downloads/upload', { cookie, body: obrazac({ title: 'Test', title_en: 'Test EN' }, 'broš.txt', 'prva') })).json.file;
+            const url = '/api/downloads/' + d1.id;
+            check('ime datoteke u UTF-8', d1.fileName === 'broš.txt', d1.fileName);
+            let d = (await req('PUT', url, { cookie, body: obrazac({ title: ' Novi ', description: 'opis', title_en: '', title_it: 'IT' }) })).json.file;
+            check('uređivanje teksta zadržava datoteku', d.title === 'Novi' && d.description === 'opis' && !('title_en' in d) && d.title_it === 'IT'
+                && d.filePath === d1.filePath && postoji(d1.filePath), d);
+            d = (await req('PUT', url, { cookie, body: obrazac({ title: 'Novi' }, 'druga.csv', 'druga') })).json.file;
+            check('zamjena datoteke', d.id === d1.id && d.description === 'opis' && d.fileType === 'csv' && d.fileName === 'druga.csv'
+                && d.dateAdded === d1.dateAdded && postoji(d.filePath) && !postoji(d1.filePath), d);
+            const datoteka = () => fs.readdirSync(path.join(ROOT, 'downloads-files')).length;
+            const prije = datoteka();
+            for (const [ime, u, polja, status] of [['bez naslova', url, { title: ' ' }, 400], ['nepostojeći id', '/api/downloads/1', { title: 'x' }, 404]]) {
+                const r = await req('PUT', u, { cookie, body: obrazac(polja, 'x.txt', 'x') });
+                await new Promise(ok => setTimeout(ok, 50));
+                check('uređivanje: ' + ime, r.status === status && datoteka() === prije, r.status);
+            }
+            await req('DELETE', url, { cookie });
+            check('brisanje uklanja datoteku', !postoji(d.filePath));
         }
 
         // 6. Promjena lozinke
